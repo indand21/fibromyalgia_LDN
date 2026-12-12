@@ -26,7 +26,7 @@ min_ess_tail <- function(fit) {
   list(value = sm$ess_tail[[i]], parameter = sm$variable[[i]])
 }
 
-# The PK Laplace draws of script 03's binding + PK band (laplace_draws(pk$theta, cov, n, seed)), back-transformed:
+# The PK Laplace draws (PK uncertainty only) of script 03 (laplace_draws(pk$theta, cov, n, seed)), back-transformed:
 # fp0 and the oral bioavailability at `dose_mg` for every draw.
 pk_laplace_draw_summary <- function(pk, n, seed, dose_mg = 4.5) {
   d <- laplace_draws(pk$theta, pk$hessian_summary$cov, n, seed = seed)

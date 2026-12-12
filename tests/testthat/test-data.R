@@ -206,3 +206,55 @@ test_that("data/README.md marks pbo_emax_logit as reference-only", {
   expect_true(length(ln) >= 1)
   expect_true(any(grepl("reference only", ln, ignore.case = TRUE)))
 })
+
+# ---- R5 Task 4 (D2, D8, D12): extended held-out trials, central-exclusion study and prospective designs ----
+test_that("new curated files satisfy the data contract", {
+  dp <- function(...) file.path("..", "..", "data", ...)
+  # `abstract` (R5): the value was read in an abstract-only source (no full text exists or could be obtained)
+  f <- tempfile(fileext = ".csv")
+  write.csv(data.frame(x = 1, source = "A 2013", location = "Abstract", verified = "abstract"), f, row.names = FALSE)
+  expect_s3_class(read_dataset(f), "data.frame")
+
+  # every new CSV passes read_dataset() (missing files fail here rather than skip)
+  ce  <- read_dataset(dp("params", "central_exclusion.csv"))
+  et  <- read_dataset(dp("test", "extended_trials.csv"))
+  uq  <- read_dataset(dp("prospective", "uq_actrn12623000172606.csv"))
+  uab <- read_dataset(dp("prospective", "uab_nct07285473.csv"))
+
+  expect_true(all(c("study", "analyte", "route", "dose_mg", "infusion_h", "n", "outcome", "result") %in% names(ce)))
+  expect_true(all(ce$analyte == "BN" & ce$route == "IV"))
+
+  expect_true(all(c("trial", "arm", "design", "schedule", "day", "endpoint", "estimand", "scale", "baseline_mean",
+                    "baseline_sd", "mean", "sd", "se", "lo95", "hi95", "n", "period_days", "washout_days",
+                    "endpoint_window_days", "sequence", "role") %in% names(et)))
+  expect_true(all(et$role %in% c("extended", "sensitivity_only", "descriptive_only")))
+  expect_true(all(et$design %in% c("parallel", "crossover")))
+  # 0-30 is Bested's summed pain intensity rating (three 0-10 NRS), stored as reported (data/README.md)
+  expect_true(all(et$scale %in% c("0-10", "0-30", "0-100")))
+  for (s in unique(et$schedule)) expect_s3_class(parse_schedule(s), "data.frame")
+  expect_true(all(et$role[et$trial == "abouraya2013"] == "sensitivity_only"))
+  expect_true(all(et$role[et$trial == "depaula2023"] == "extended"))
+  # Bested reports two summaries of the same within-patient contrast (Ruling R4): the mean row is scored and
+  # the median row is descriptive only, so the trial is never counted twice
+  b <- et[et$trial == "bested2023", ]
+  expect_equal(nrow(b), 2)
+  expect_setequal(sub(" .*", "", b$estimand), c("median", "mean"))
+  expect_equal(b$role[startsWith(b$estimand, "mean ")], "extended")
+  expect_equal(b$role[startsWith(b$estimand, "median ")], "descriptive_only")
+
+  # de Paula 2023: four arms, each with a day-1 and a day-21 row
+  dpa <- et[et$trial == "depaula2023", ]
+  expect_equal(length(unique(dpa$arm)), 4)
+  for (a in unique(dpa$arm))
+    expect_true(all(c(1, 21) %in% dpa$day[dpa$arm == a]), label = paste("de Paula", a, "has day-1 and day-21 rows"))
+
+  # UQ crossover: two sequences of conditions, each 84 days in total
+  expect_true(all(c("sequence", "order", "condition", "days", "schedule_within_condition") %in% names(uq)))
+  expect_equal(length(unique(uq$sequence)), 2)
+  for (s in unique(uq$sequence))
+    expect_equal(sum(uq$days[uq$sequence == s]), 84, label = paste("UQ sequence", s, "total days"))
+  for (s in unique(uq$schedule_within_condition)) expect_s3_class(parse_schedule(s), "data.frame")
+
+  # UAB dose schedule: the four blinded dose levels
+  expect_setequal(uab$dose_mg, c(1.5, 3, 4.5, 6))
+})

@@ -1,0 +1,19 @@
+Warning messages:
+1: package 'deSolve' was built under R version 4.5.3 
+2: package 'digest' was built under R version 4.5.3 
+3: package 'loo' was built under R version 4.5.2 
+4: package 'sensitivity' was built under R version 4.5.2 
+5: package 'ggplot2' was built under R version 4.5.3 
+6: package 'patchwork' was built under R version 4.5.3 
+     package version
+     deSolve    1.42
+      digest  0.6.39
+   posterior   1.6.1
+         loo   2.9.0
+ sensitivity  1.30.2
+  priorsense   1.2.0
+     ggplot2   4.0.3
+   patchwork   1.3.2
+    parallel   4.5.1
+    testthat   3.2.3
+Wrote output/results/package_versions.csv and output/results/sessionInfo.txt

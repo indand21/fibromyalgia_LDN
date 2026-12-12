@@ -1,6 +1,14 @@
-# Tables (R3b) from result files only: no held-out test-data file is read here (held-out results only via output/results).
+# Tables (R3b; R5 Task 14) from result files only: no held-out test-data file is read here (held-out results only via
+# output/results). Every table with a hypothesis column gets a hypothesis_label column (HYP_LABELS, design D14).
+#   R5 (builders in R/report_tables.R; scenario ids from scenario_grid.csv; the reference's values from script 03's files, the
+#   other scenarios' from script 03b's):
+#   table_key_quantities.csv                         at most 10 headline numbers, each traced to a source file and column
+#   table_scenarios.csv                              one row per structural scenario: occupancy, swing, band, KOR/DOR, D2,
+#                                                    in vivo binding, PET fit, held-out elpd and likelihood ratios
+#   table_lr_provenance.csv                          every analysis variant with its likelihood ratios (design D5, D6, D10)
+#   table_extended.csv                               the extended held-out tests (design D8; supplementary)
 #   table1_module_screen.csv
-#   table2_parameters.csv (+ table2_footnotes.csv)   PK, binding (adopted stage), posterior parameters labelled by computation
+#   table2_parameters.csv (+ table2_footnotes.csv)   PK, binding (adopted stage), posterior parameters labeled by computation
 #   table3_heldout.csv (+ test_elpd_contrasts.csv)   PET, held-out trials, elpd with MCSE, contrasts with both SEs,
 #                                                    per-trial lpd, responder scores, cytokines, QST
 #   table4_virtual.csv                               virtual-trial summary, responder medians vs observed, ppp, power
@@ -9,6 +17,7 @@
 # Every input is required; a missing one stops the script naming it. The adopted stage is read from binding_stage.txt and
 # never replaced by another stage.
 options(v5.root = normalizePath(".", winslash = "/")); source("R/utils.R"); source_all()
+options(warning.length = 8170)   # a missing-input message names every missing file
 res <- "output/results"
 dir.create(res, recursive = TRUE, showWarnings = FALSE)
 
@@ -28,7 +37,7 @@ pick_col <- function(d, pattern, what, f) {
   if (!length(hit)) stop(f, ": no ", what, " column found among: ", paste(names(d), collapse = ", "), call. = FALSE)
   hit[1]
 }
-wr <- function(d, name) write.csv(d, file.path(res, name), row.names = FALSE)
+wr <- function(d, name) write.csv(with_hyp_label(d), file.path(res, name), row.names = FALSE)
 
 need(file.path(res, "binding_stage.txt"))
 stage <- readLines(file.path(res, "binding_stage.txt"))[1]
@@ -41,7 +50,14 @@ need("data/module_screen.csv", "data/params/binding_constants.csv", "data/priors
                       "steady_state_occupancy_by_stage.csv", "p_loo_identifiability.csv", "omegas.csv",
                       "omegas_sd_sensitivity.csv", "virtual_summary_sd_sensitivity.csv", "power_curve_sd_sensitivity.csv",
                       "pk_structure_summary.csv", "pk_structure_comparison.csv", "pk_sensitivity_summary.csv",
-                      "bruun_check.csv", "sobol.csv", "sobol_seed_agreement.csv")))
+                      "bruun_check.csv", "sobol.csv", "sobol_seed_agreement.csv", "pk_dose_model_comparison.csv",
+                      sprintf("occupancy_uncertainty_%s.csv", stage), sprintf("occupancy_sensitivity_%s.csv", stage),
+                      sprintf("steady_state_occupancy_%s.csv", stage), "binding_J_keq_sensitivity.csv", "dor_kor_occupancy_active.csv",
+                      # R5 inputs (scripts 03b, 06b, 13 and the run driver's summaries)
+                      "scenario_grid.csv", "scenario_occupancy.csv", "scenario_occupancy_band.csv", "scenario_central_exclusion.csv",
+                      "scenario_dor_kor.csv", "scenario_pet_fit.csv", "scenario_headline.csv", "scenario_summary.csv", "provenance_table.csv",
+                      "heldout_likelihood_ratios.csv", "heldout_weights.csv", "model_recovery_confusion.csv",
+                      "test_extended_predictions.csv", "test_extended_elpd.csv", file.path(TRAINING_CROSSOVER_DIR, "test_elpd.csv"))))
 dec <- rr("stage_decision.csv")
 if (!identical(dec$stage_adopted[1], stage))
   stop("binding_stage.txt says ", stage, " but stage_decision.csv says ", dec$stage_adopted[1], call. = FALSE)
@@ -148,7 +164,7 @@ qlo  <- pick_col(tf, "^(X?2\\.5\\.?%?|q2\\.5|q025)$", "posterior 2.5% quantile",
 qhi  <- pick_col(tf, "^(X?97\\.5\\.?%?|q97\\.5|q975)$", "posterior 97.5% quantile", "training_fit.csv")
 priors <- read_dataset("data/priors/placebo_priors.csv")
 prior_sd <- prior_sd_on_sampler_scale(tf$variable, priors)
-post <- t2row(paste("Posterior,", tf$hypothesis), paste(tf$hypothesis, tf$variable), tf[[qmed]], "sampler scale", tf$sd, "posterior SD",
+post <- t2row(paste("Posterior,", hyp_label(tf$hypothesis)), paste(tf$hypothesis, tf$variable), tf[[qmed]], "sampler scale", tf$sd, "posterior SD",
               tf[[qlo]], tf[[qhi]], posterior_source_type(tf$sd, prior_sd),
               "Posterior median and 95% CrI; priors in data/priors/placebo_priors.csv and R/hypotheses.R",
               sprintf("prior SD %.4g on the sampler scale; posterior SD / prior SD = %.2f", prior_sd, tf$sd / prior_sd))
@@ -156,7 +172,7 @@ t2 <- rbind(pk_rows, b_rows, post)[, T2COLS]
 nosrc <- is.na(t2$source) | trimws(t2$source) == ""
 if (any(nosrc)) stop("Table 2 has parameters without a source: ", paste(t2$parameter[nosrc], collapse = ", "), call. = FALSE)
 wr(t2, "table2_parameters.csv")
-addfoot("prior-determined", sprintf("Posterior parameters are labelled prior-determined when posterior SD / prior SD >= %.1f (computed in scripts/11_tables.R from training_fit.csv and the priors; R/reporting.R), otherwise fitted. %d of %d posterior rows are prior-determined.",
+addfoot("prior-determined", sprintf("Posterior parameters are labeled prior-determined when posterior SD / prior SD >= %.1f (computed in scripts/11_tables.R from training_fit.csv and the priors; R/reporting.R), otherwise fitted. %d of %d posterior rows are prior-determined.",
                                     PRIOR_DETERMINED_RATIO, sum(grepl("^prior-determined", post$source_type)), nrow(post)))
 addfoot("pbo_emax_logit", "pbo_emax_logit (Byon 2010) is curated in data/priors/placebo_priors.csv for reference only and is used by no code.")
 addfoot("stage", sprintf("Binding stage %s adopted (stage_decision.csv): %s", stage, dec$reason[1]))
@@ -241,7 +257,7 @@ b_ct <- long("Cytokines (Parkitny 2017), % change", cp$hypothesis, cp$cytokine, 
 qs <- rr("qst_test.csv"); need_cols(qs, c("measure", "diff", "lo95", "hi95", "unit", "point_favours", "ci_excludes_zero"), "qst_test.csv")
 b_q <- long("QST (FINAL, source-trial differences; descriptive, no model prediction)", "none (descriptive)", sprintf("%s (%s)", qs$measure, qs$unit),
             observed = qs$diff, metric = "diff_LDN_minus_placebo", value = qs$diff,
-            footnote = sprintf("95%% CI %.2f to %.2f; point favours %s; CI excludes 0: %s", qs$lo95, qs$hi95, qs$point_favours, qs$ci_excludes_zero))
+            footnote = sprintf("95%% CI %.2f to %.2f; point favors %s; CI excludes 0: %s", qs$lo95, qs$hi95, qs$point_favours, qs$ci_excludes_zero))
 t3 <- rbind(b_pet, b_ed, b_tr, b_el, b_pt, b_ct2, b_rs, b_ct, b_q)[, T3COLS]
 wr(t3, "table3_heldout.csv")
 
@@ -292,9 +308,9 @@ if (stage == "J") {
   need_cols(osn, c("analysis", "wsse", "mean_ss_occupancy_1.5mg", "mean_ss_occupancy_4.5mg", "mean_ss_occupancy_6mg"), "occupancy_sensitivity_J.csv")
   ub <- function(src, col) vapply(DOSES, function(d) { v <- unc[[col]][unc$uncertainty_source == src & abs(unc$dose_mg - d) < 1e-9]
     if (length(v) != 1) stop("occupancy_uncertainty_J.csv: no ", src, " row at ", d, " mg", call. = FALSE); v }, 0)
-  for (src in c("binding_only", "binding_and_pk"))
-    s_occ[[length(s_occ) + 1]] <- srow(sprintf("Laplace 95%% band, %s", c(binding_only = "binding only", binding_and_pk = "binding + PK")[[src]]), "probability band", ub(src, "mean_RO_median"),
-                                       ub(src, "mean_RO_lo95"), ub(src, "mean_RO_hi95"), note = unc$method[unc$uncertainty_source == src][1])
+  # the binding-only band only: the band that also varies the PK is dropped from reporting (design D3)
+  s_occ[[length(s_occ) + 1]] <- srow("Laplace 95% band, binding only", "probability band", ub("binding_only", "mean_RO_median"),
+                                     ub("binding_only", "mean_RO_lo95"), ub("binding_only", "mean_RO_hi95"), note = unc$method[unc$uncertainty_source == "binding_only"][1])
   s_occ[[length(s_occ) + 1]] <- srow("keq 0.5 to 8 per h (refitted; min and max)", "structural sensitivity", ub("keq_sensitivity", "mean_RO_point"),
                                      ub("keq_sensitivity", "mean_RO_lo95"), ub("keq_sensitivity", "mean_RO_hi95"))
   need_cols(osn, "key", "occupancy_sensitivity_J.csv")
@@ -304,17 +320,23 @@ if (stage == "J") {
       c(osn$`mean_ss_occupancy_1.5mg`[i], osn$`mean_ss_occupancy_4.5mg`[i], osn$`mean_ss_occupancy_6mg`[i]), wsse = osn$wsse[i],
       note = if ("fp_D50_mg" %in% names(osn) && osn$key[i] %in% PK_SENS_KEYS[c("D50_10", "D50_100")] && osn$fp_D50_mg[i] %in% d50_bd)
         "BOUNDARY: the dose-dependent parameter of this PK refit sits at its bound (near-singular Hessian); not an ordinary sensitivity"
-        else if (osn$key[i] == OCC_SENS_KEYS[["koff_eq"]])   # computed here, so the table never carries a fixed ranking claim
-        sprintf("ASSUMED 10:1 base koff ratio set to 1:1: a worse PET fit (weighted SSE %.1f against %.1f); occupancy at 4.5 mg %+.1f pp",
-                osn$wsse[i], prim_wsse, 100 * (osn$`mean_ss_occupancy_4.5mg`[i] - prim_occ))
+        else if (osn$key[i] == OCC_SENS_KEYS[["koff_eq"]])   # computed here (wsse_comparison_phrase()), so the table never carries a fixed ranking claim
+        sprintf("ASSUMED 10:1 base koff ratio set to 1:1: the refit %s; occupancy at 4.5 mg %+.1f pp",
+                wsse_comparison_phrase(osn$wsse[i], prim_wsse)$text, 100 * (osn$`mean_ss_occupancy_4.5mg`[i] - prim_occ))
         else if ("note" %in% names(osn)) osn$note[i] else "")
 }
 for (sg in setdiff(c("A2", "A"), stage)) s_occ[[length(s_occ) + 1]] <- srow(sprintf("stage %s", sg), "outer bound (other binding stage)", occ_of(sg))
 wr(do.call(rbind, s_occ), "tableS_occupancy_sensitivity.csv")
 
-# ---- Supplementary: identifiability (p_loo, prior-determined fraction) ----
+# ---- Supplementary: identifiability (p_loo diagnostics). The 1 - p_loo/n "prior-determined fraction" is not reported (design
+# D7): its column is dropped and the note is rewritten without it. ----
 pl <- rr("p_loo_identifiability.csv")
-need_cols(pl, c("hypothesis", "n_free_parameters", "p_loo", "prior_determined_fraction", "max_pareto_k", "p_loo_reliable", "note"), "p_loo_identifiability.csv")
+need_cols(pl, c("hypothesis", "n_free_parameters", "p_loo", "max_pareto_k", "p_loo_reliable", "note"), "p_loo_identifiability.csv")
+pl <- pl[, setdiff(names(pl), "prior_determined_fraction")]
+pl$note <- ifelse(as.logical(pl$p_loo_reliable),
+                  sprintf("p_loo reliable: max Pareto k = %.2f <= %.1f (the reliability flag rests on the Pareto k diagnostic of PSIS-LOO).", pl$max_pareto_k, PARETO_K_RELIABLE),
+                  sprintf("p_loo UNRELIABLE: max Pareto k = %.2f > %.1f, so p_loo is indicative only (the reliability flag rests on the Pareto k diagnostic of PSIS-LOO).",
+                          pl$max_pareto_k, PARETO_K_RELIABLE))
 pl$n_params_prior_determined_by_sd_ratio <- vapply(pl$hypothesis, function(h) sum(grepl("^prior-determined", post$source_type[tf$hypothesis == h])), 0L)
 wr(pl, "tableS_identifiability.csv")
 
@@ -383,4 +405,25 @@ for (ix in c("S1", "ST")) {
 }
 sb$note <- "S1: Sobol 2007 estimator; ST: Jansen; same model runs (Saltelli et al. 2010). seeds_disagree: the two seeds differ by more than the larger bootstrap 95% CI half-width."
 wr(sb, "tableS_sobol.csv")
+
+# ======================= R5 tables (Task 14; builders in R/report_tables.R) =======================
+grid <- read_scenario_grid(".", "script 11")
+svi <- scenario_value_inputs(res, stage); s03b <- svi$s03b; ref03 <- svi$ref03
+sv <- scenario_values(grid, ref03, s03b, 4.5)
+ssum <- rr("scenario_summary.csv")
+ts <- scenario_table(sv, ssum, grid, s03b$ce)
+wr(ts, "table_scenarios.csv")
+
+kq_in <- list("scenario_headline.csv" = rr("scenario_headline.csv"), "scenario_occupancy_band.csv" = s03b$band, "table_scenarios.csv" = ts,
+              "heldout_likelihood_ratios.csv" = rr("heldout_likelihood_ratios.csv"), "model_recovery_confusion.csv" = rr("model_recovery_confusion.csv"),
+              "scenario_central_exclusion.csv" = s03b$ce)
+kq_in[[sprintf("occupancy_uncertainty_%s.csv", stage)]] <- ref03$band
+kq <- key_quantities(kq_in, grid, ref_band_file = sprintf("occupancy_uncertainty_%s.csv", stage))
+wr(kq, "table_key_quantities.csv")
+
+xover <- file.path(TRAINING_CROSSOVER_DIR, "test_elpd.csv")
+wr(lr_provenance_table(rr("provenance_table.csv"), rr("heldout_likelihood_ratios.csv"), rr("heldout_weights.csv"), grid,
+                       crossover = rr(xover), crossover_source = file.path("output/results", xover)), "table_lr_provenance.csv")
+wr(extended_table(rr("test_extended_predictions.csv"), rr("test_extended_elpd.csv"), ssum, grid), "table_extended.csv")
+
 cat("Tables written to", res, "\n")

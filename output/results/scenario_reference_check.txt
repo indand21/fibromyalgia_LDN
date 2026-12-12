@@ -1,0 +1,5 @@
+PASS
+reference fpdose_k0.1 (pk_structure fp_dose, kpuu_BN 0.1): maximum BN-alone MOR occupancy 0.0226 at 2.00 h, primary window 1-2 h after the start of the infusion; threshold 0.5: consistent.
+Consistency guard (ruling R2): stage-J kd_scale 0.143702 against script 03's 0.143702 (relative difference 0.00e+00), koff_scale 0.000653749 against 0.000653749 (0.00e+00), keq 2 against 2; tolerance 0.0001 relative: PASS [scenario fpdose_k0.1]
+Stage-A2 check: kd_scale 1.98849 against script 03's binding_params_A2.rds 1.98849 (relative difference 0.00e+00); tolerance 0.0001 relative: PASS [scenario fpdose_k0.1]
+The primary pass (script 03) is the reference scenario fpdose_k0.1.

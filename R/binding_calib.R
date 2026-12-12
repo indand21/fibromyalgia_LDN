@@ -15,9 +15,10 @@ pet_precision_sd <- function(sd, default = PET_DEFAULT_SD) ifelse(is.finite(sd),
 pet_wsse_from_pred <- function(pred, rows) sum(((pred - rows$occupancy_pct) / pet_precision_sd(rows$sd))^2)
 pet_wsse <- function(bp, rows, pk_par) pet_wsse_from_pred(predict_pet(bp, rows, pk_par), rows)
 
-scale_binding <- function(bp0, kd_scale = 1, koff_scale = 1, keq = bp0$keq) {
+scale_binding <- function(bp0, kd_scale = 1, koff_scale = 1, keq = bp0$keq,
+                          kpuu_BN = if (is.null(bp0$kpuu_BN)) 1 else bp0$kpuu_BN) {
   b <- binding_params(Kd_NTX = bp0$Kd_NTX * kd_scale, Kd_BN = bp0$Kd_BN * kd_scale,
-                      koff_NTX = bp0$koff_NTX * koff_scale, koff_BN = bp0$koff_BN * koff_scale, keq = keq)
+                      koff_NTX = bp0$koff_NTX * koff_scale, koff_BN = bp0$koff_BN * koff_scale, keq = keq, kpuu_BN = kpuu_BN)
   b$kd_scale <- kd_scale; b$koff_scale <- koff_scale
   b
 }
@@ -90,6 +91,114 @@ ss_mean_occupancy <- function(doses, pk_par, bp) {
     warning = function(w) { nw <<- nw + 1L; invokeRestart("muffleWarning") })
   structure(stats::setNames(v, paste0("dose_", doses)), n_warn = nw)
 }
+
+# ---- Calibration steps shared by scripts 03 (the primary) and 03b (structural scenarios; R5 D3) ----
+# Each function is script 03's former inline code, moved here unchanged so that 03b runs the SAME steps; test-scenarios.R
+# checks that every one returns an object identical to that inline code, so script 03's outputs are unchanged.
+pet_is_rabiner <- function(pet) grepl("Rabiner", pet$study)
+
+# koff-scale starting values of the stage-J fit (the Kd-scale start is the stage-A2 scale).
+J_KOFF_STARTS <- c(0.01, 0.1)
+
+# The fit with the lowest weighted SSE among fits of the same model from different starts.
+best_fit_by_wsse <- function(fits, wsse = vapply(fits, `[[`, 0, "wsse")) fits[[which.min(wsse)]]
+
+# RMSE/MAE/n_within_15 as before; wSSE (precision-weighted SSE, sd = reported sd or 10 points) added.
+pet_fit_metrics <- function(rows, pred, stage, label = "all") data.frame(stage = stage, n = nrow(rows), RMSE = sqrt(mean((pred - rows$occupancy_pct)^2)),
+  MAE = mean(abs(pred - rows$occupancy_pct)), n_within_15 = sum(abs(pred - rows$occupancy_pct) <= 15), rows = label,
+  wSSE = pet_wsse_from_pred(pred, rows))
+PET_METRICS_A_LABEL <- "all rows (held-out: stage A fits no PET row)"
+
+# pet_metrics.csv: stage A (held-out), A2 and J predictions scored on all rows and on the Rabiner / other subsets.
+pet_metrics_table <- function(pet, predA, predA2, predJ) {
+  is_rab <- pet_is_rabiner(pet); rab <- pet[is_rab, ]; rest <- pet[!is_rab, ]
+  rbind(pet_fit_metrics(pet, predA, "A", PET_METRICS_A_LABEL),
+        pet_fit_metrics(rest, predA2[!is_rab], "A2 held-out", "held-out rows only (n = 5)"),
+        pet_fit_metrics(rest, predA[!is_rab], "A held-out (matched)", "same held-out rows as A2 held-out"),
+        pet_fit_metrics(pet, predA2, "A2 all", "all rows (6 calibration + 5 held-out)"),
+        pet_fit_metrics(rab, predA2[is_rab], "A2 calibration", "calibration rows (Rabiner; fitted)"),
+        pet_fit_metrics(rab, predA[is_rab], "A calibration", "calibration rows (Rabiner; not fitted under A)"),
+        pet_fit_metrics(pet, predJ, "J all", "all rows (all are calibration data for J)"),
+        pet_fit_metrics(rab, predJ[is_rab], "J Rabiner", "Rabiner rows (calibration)"),
+        pet_fit_metrics(rest, predJ[!is_rab], "J Lee + Weerts", "Lee 1988 and Weerts 2008 rows (calibration)"))
+}
+
+# Stage A2 (sensitivity): ONE Kd scale (koff unchanged) fitted to the Rabiner rows, unweighted, over log scale (-6, 6).
+fit_stage_a2 <- function(bpA, rows, pk_par) {
+  sse <- function(ls) sum((predict_pet(scale_binding(bpA, exp(ls), 1), rows, pk_par) - rows$occupancy_pct)^2)
+  ls <- stats::optimize(sse, c(-6, 6))$minimum
+  bp <- modifyList(bpA, scale_binding(bpA, exp(ls), 1))
+  list(log_kd_scale = ls, kd_scale = bp$kd_scale, bp = bp)
+}
+
+# The stage-J binding list (binding_params_J.rds): stage A's list with the fitted scales, their Laplace covariance and
+# the provenance of every constant.
+stage_j_params <- function(bpA, fitJ, keq_reason) {
+  bpJ <- modifyList(bpA, fitJ$bp)
+  bpJ$stage <- "J"; bpJ$keq_reason <- keq_reason
+  bpJ$log_scales <- fitJ$log_scales; bpJ$log_scales_cov <- fitJ$cov; bpJ$log_scales_se <- fitJ$se_log
+  bpJ$Kd_NTX_source <- paste0("stage J: in vitro pooled Ki x kd_scale ", signif(fitJ$kd_scale, 4), " (fitted to all 11 PET rows); in vitro: ", bpA$Kd_NTX_source)
+  bpJ$Kd_BN_source <- paste0("stage J: in vitro Ki x kd_scale ", signif(fitJ$kd_scale, 4), " (shared with NTX); in vitro: ", bpA$Kd_BN_source)
+  bpJ$koff_NTX_source <- paste0("stage J: ", bpA$koff_NTX, " per h x koff_scale ", signif(fitJ$koff_scale, 4), " (fitted to all 11 PET rows); base: ", bpA$koff_NTX_source)
+  bpJ$koff_BN_source <- paste0("stage J: ", bpA$koff_BN, " per h x koff_scale ", signif(fitJ$koff_scale, 4), " (shared with NTX); base: ", bpA$koff_BN_source)
+  bpJ$koff_source <- "stage J: koff scale fitted jointly with the Kd scale to all 11 PET rows (post-hoc, exploratory)"
+  bpJ
+}
+
+# DOR/KOR descriptive equilibrium occupancy at the steady-state mean unbound concentrations of an exposure cache, with the
+# in vitro Ki scaled by the stage's Kd scale (1 if it has none) and 6-beta-naltrexol entering the brain at kpuu_BN (1 if
+# the list predates kpuu_BN).
+dor_kor_occupancy <- function(cache, bc, bp, stage, doses = c(4.5, 50)) {
+  kd_sc <- if (!is.null(bp$kd_scale)) bp$kd_scale else 1
+  kpuu <- if (!is.null(bp$kpuu_BN)) bp$kpuu_BN else 1
+  ki <- function(an, tg) kd_sc * pool_binding(bc, an, tg, "Ki")$value
+  do.call(rbind, lapply(doses, function(d) { pr <- cache[[as.character(d)]]
+    do.call(rbind, lapply(c("DOR", "KOR"), function(tg) data.frame(stage = stage, dose_mg = d, target = tg,
+      mean_occupancy = equilibrium_occupancy(mean(pr$Cu_NTX), mean(pr$Cu_BN), ki("NTX", tg), ki("BN", tg), kpuu)))) }))
+}
+
+# One Laplace draw of mean steady-state occupancy (a PSOCK job: every input travels in the arguments). Row i of dJ holds
+# log kd_scale and log koff_scale; dPK (or NULL: PK at its point estimate) holds transformed PK parameters.
+occupancy_draw <- function(i, dJ, dPK, pk, bp0, keq, doses) {
+  p <- if (is.null(dPK)) pk$par else pk_from_theta(dPK[i, ], pk$par, pk$pars)
+  v <- ss_mean_occupancy(doses, p, scale_binding(bp0, exp(dJ[i, 1]), exp(dJ[i, 2]), keq))
+  c(v, n_warn = attr(v, "n_warn"))
+}
+
+# Seed of the binding-only Laplace occupancy band, ONE value for scripts 03 (its UNC_SEED) and 03b (ruling R14), so the
+# reference scenario's 4.5 mg band in 03b reproduces script 03's binding-only band.
+OCC_BAND_SEED <- 20261001
+# ...and of the draw count: laplace_draws() fills its matrix column-major, so a different n changes every row's second coordinate;
+# scripts 03 and 14 use this count, and 03b too outside smoke mode (a smoke run uses 20 draws).
+OCC_BAND_N_DRAWS <- 500L
+
+OCC_BAND_METHOD <- c(
+  binding_only = "Laplace (multivariate normal) on log kd_scale, log koff_scale; PK at its point estimate",
+  binding_and_pk = "binding Laplace draws x independent PK Laplace draws (transformed PK parameters); APPROXIMATE: it ignores the PK-binding correlation, which widens the interval but also shifts it, so it is not a strict superset of the binding-only interval")
+
+# Design D3: the binding + PK band is dropped from reporting; occupancy_uncertainty_J.csv keeps it, and its rows say why
+# (R5 verification M3). The same reason is quoted in pet_test_note.txt.
+OCC_BAND_PK_NOT_REPORTED_REASON <- paste(
+  "it holds the PET-calibrated binding fixed while the PK varies, and recalibration moves occupancy the other way, so it is",
+  "directionally misleading; kept for completeness")
+OCC_BAND_PK_NOTE <- paste0("Not reported (design D3): ", OCC_BAND_PK_NOT_REPORTED_REASON,
+                           ". The reported band is the binding-only band (uncertainty_source binding_only).")
+# The note column of the Laplace band rows: `note` (script 03's unc_note) on every row, and OCC_BAND_PK_NOTE added to the
+# binding + PK rows.
+occupancy_band_notes <- function(source, note = "") {
+  out <- rep_len(as.character(note), length(source))
+  pk <- source %in% "binding_and_pk"
+  out[pk] <- trimws(paste(out[pk], OCC_BAND_PK_NOTE))
+  out
+}
+
+# Median and 95% interval of the draws (rows of M from occupancy_draw) at each dose, one row per dose.
+occupancy_band_rows <- function(M, point, doses, source, seed, keq)
+  do.call(rbind, lapply(seq_along(doses), function(j) { q <- summarise_draws(M[, j])
+    data.frame(stage = "J", dose_mg = doses[j], uncertainty_source = source, mean_RO_point = point[[j]],
+               mean_RO_median = q[["median"]], mean_RO_lo95 = q[["lo95"]], mean_RO_hi95 = q[["hi95"]],
+               n_draws = q[["n"]], n_draws_requested = nrow(M), n_draws_not_steady = sum(M[, "n_warn"] > 0), seed = seed,
+               method = OCC_BAND_METHOD[[source]], keq = keq) }))
 
 # Identifiability statement written into the stage-J outputs (fit output, stage_decision.csv, pet_test_note.txt).
 LEE_TAIL_NOTE <- paste(

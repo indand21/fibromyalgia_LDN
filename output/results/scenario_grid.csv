@@ -1,0 +1,11 @@
+"id","pk_structure","kpuu_BN","is_reference","is_coreference","smoke_run"
+"fpdose_k1","fp_dose",1,FALSE,FALSE,FALSE
+"fpdose_k0.3","fp_dose",0.3,FALSE,FALSE,FALSE
+"fpdose_k0.1","fp_dose",0.1,TRUE,FALSE,FALSE
+"fpdose_k0.03","fp_dose",0.03,FALSE,FALSE,FALSE
+"fpdose_k0","fp_dose",0,FALSE,FALSE,FALSE
+"linear_k1","linear",1,FALSE,FALSE,FALSE
+"linear_k0.3","linear",0.3,FALSE,FALSE,FALSE
+"linear_k0.1","linear",0.1,FALSE,TRUE,FALSE
+"linear_k0.03","linear",0.03,FALSE,FALSE,FALSE
+"linear_k0","linear",0,FALSE,FALSE,FALSE

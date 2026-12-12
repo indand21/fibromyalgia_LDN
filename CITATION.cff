@@ -1,0 +1,49 @@
+cff-version: 1.2.0
+message: "If you use this code, the curated data or the results, please cite them as below."
+type: software
+title: "Quantitative systems pharmacology analysis of low-dose naltrexone in fibromyalgia: code, curated data and results"
+version: "2.0.0"
+# T18-FILL: date-released (YYYY-MM-DD of the GitHub release v2.0.0); add it as a top-level key when the release exists.
+# T18-FILL: doi (the Zenodo DOI of the release, 10.5281/zenodo.NNNNNNN); add it as a top-level key when Zenodo has minted it.
+# T18-FILL: identifiers (the Zenodo DOI of the prospective-prediction bundle, output/prospective/), as a DOI entry.
+license:
+  - MIT
+  - CC-BY-4.0
+repository-code: "https://github.com/indand21/fibromyalgia_LDN"
+abstract: >-
+  A hypothesis-testing quantitative systems pharmacology (QSP) model of low-dose naltrexone (LDN) in fibromyalgia, in R.
+  Naltrexone and 6-beta-naltrexol pharmacokinetics, fitted to published summary statistics, drive brain mu-opioid receptor
+  occupancy that is calibrated on human PET data and run across structural scenarios (pharmacokinetic structure by the
+  brain access of 6-beta-naltrexol). Four mechanistic efficacy hypotheses are fitted to the early trials and scored on
+  held-out randomized trials under a hash-based freeze manifest. The repository holds the code (MIT License), the curated
+  data with per-value provenance, the results and figures, and deposited prospective predictions for two registered trials
+  (CC BY 4.0).
+keywords:
+  - quantitative systems pharmacology
+  - low-dose naltrexone
+  - fibromyalgia
+  - mu-opioid receptor occupancy
+  - 6-beta-naltrexol
+  - held-out validation
+  - prospective prediction
+  - R
+authors:
+  - family-names: Sarkar
+    given-names: Subham
+    orcid: "https://orcid.org/0009-0008-3198-0159"
+    affiliation: "Department of Pharmacology, All India Institute of Medical Sciences (AIIMS) Bhubaneswar, India"
+  - family-names: Anil
+    given-names: Abhishek
+    orcid: "https://orcid.org/0000-0001-7289-2325"
+    affiliation: "Department of Pharmacology, All India Institute of Medical Sciences (AIIMS) Bhubaneswar, India"
+  - family-names: "A S"
+    given-names: Archana
+    orcid: "https://orcid.org/0009-0007-5749-5939"
+    affiliation: "Department of Pharmacology, All India Institute of Medical Sciences (AIIMS) Bhubaneswar, India"
+  - family-names: Hota
+    given-names: Debasish
+    affiliation: "Department of Pharmacology, All India Institute of Medical Sciences (AIIMS) Bhubaneswar, India"
+  - family-names: Srinivasan
+    given-names: Anand
+    orcid: "https://orcid.org/0000-0002-0663-0922"
+    affiliation: "Department of Pharmacology, All India Institute of Medical Sciences (AIIMS) Bhubaneswar, India"

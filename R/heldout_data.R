@@ -44,7 +44,7 @@ qst_summary <- function(q) {
   if (length(miss)) stop("qst_summary: missing column(s): ", paste(miss, collapse = ", "))
   sgn <- ifelse(grepl("^positive difference favours LDN", q$favours), 1,
                 ifelse(grepl("^negative difference favours LDN", q$favours), -1, NA))
-  if (anyNA(sgn)) stop("qst_summary: unrecognised favours text for: ", paste(q$measure[is.na(sgn)], collapse = ", "),
+  if (anyNA(sgn)) stop("qst_summary: unrecognized favours text for: ", paste(q$measure[is.na(sgn)], collapse = ", "),
                        " (expected 'positive/negative difference favours LDN')")
   pf <- ifelse(q$diff * sgn > 0, "LDN", ifelse(q$diff * sgn < 0, "placebo", "neither"))
   data.frame(measure = q$measure, diff = q$diff, lo95 = q$lo95, hi95 = q$hi95, unit = q$unit, favours = q$favours,

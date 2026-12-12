@@ -1,0 +1,72 @@
+ hypothesis        trial                     role rho     obs    se pred_median
+         H0  depaula2023                 extended 0.5 -0.1981 0.430   -0.073919
+         H0  depaula2023 extended_rho_sensitivity 0.3 -0.1981 0.499   -0.073919
+         H0  depaula2023 extended_rho_sensitivity 0.7 -0.1981 0.347   -0.073919
+         H0   bested2023                 extended  NA -0.0767 0.322    0.000161
+         H0   bested2023         descriptive_only  NA -0.1100    NA   -0.000348
+         H0 abouraya2013         sensitivity_only 0.5 -0.9400 0.320    0.004973
+         H1  depaula2023                 extended 0.5 -0.1981 0.430   -0.314169
+         H1  depaula2023 extended_rho_sensitivity 0.3 -0.1981 0.499   -0.314169
+         H1  depaula2023 extended_rho_sensitivity 0.7 -0.1981 0.347   -0.314169
+         H1   bested2023                 extended  NA -0.0767 0.322   -0.141767
+         H1   bested2023         descriptive_only  NA -0.1100    NA   -0.165599
+         H1 abouraya2013         sensitivity_only 0.5 -0.9400 0.320   -0.477187
+         H2  depaula2023                 extended 0.5 -0.1981 0.430   -0.071650
+         H2  depaula2023 extended_rho_sensitivity 0.3 -0.1981 0.499   -0.071650
+         H2  depaula2023 extended_rho_sensitivity 0.7 -0.1981 0.347   -0.071650
+         H2   bested2023                 extended  NA -0.0767 0.322   -0.000421
+         H2   bested2023         descriptive_only  NA -0.1100    NA    0.000439
+         H2 abouraya2013         sensitivity_only 0.5 -0.9400 0.320    0.004913
+         H3  depaula2023                 extended 0.5 -0.1981 0.430   -0.625066
+         H3  depaula2023 extended_rho_sensitivity 0.3 -0.1981 0.499   -0.625066
+         H3  depaula2023 extended_rho_sensitivity 0.7 -0.1981 0.347   -0.625066
+         H3   bested2023                 extended  NA -0.0767 0.322   -0.411953
+         H3   bested2023         descriptive_only  NA -0.1100    NA   -0.500703
+         H3 abouraya2013         sensitivity_only 0.5 -0.9400 0.320   -0.694262
+ pred_lo90 pred_hi90 inside90     lpd lpd_mcse
+    -0.784     0.623     TRUE -0.1222 0.001092
+    -0.932     0.754     TRUE -0.2598 0.000814
+    -0.621     0.515     TRUE  0.0676 0.001659
+    -0.513     0.492     TRUE  0.1847 0.000368
+        NA        NA       NA      NA       NA
+    -0.511     0.506    FALSE -4.1467 0.001096
+    -1.186     0.424     TRUE -0.2755 0.009446
+    -1.338     0.478     TRUE -0.3860 0.007918
+    -1.115     0.293     TRUE -0.1284 0.011926
+    -1.002     0.395     TRUE -0.0794 0.013252
+        NA        NA       NA      NA       NA
+    -1.380     0.263     TRUE -0.6821 0.027386
+    -0.769     0.656     TRUE -0.1232 0.001171
+    -0.932     0.749     TRUE -0.2606 0.000877
+    -0.597     0.518     TRUE  0.0661 0.001764
+    -0.520     0.487     TRUE  0.1852 0.000363
+        NA        NA       NA      NA       NA
+    -0.511     0.506    FALSE -4.1456 0.001087
+    -1.637     0.298     TRUE -0.6373 0.019893
+    -1.773     0.426     TRUE -0.6947 0.016822
+    -1.493     0.259     TRUE -0.5635 0.024495
+    -1.202     0.283     TRUE -0.3813 0.021050
+        NA        NA       NA      NA       NA
+    -1.637     0.206     TRUE -0.4757 0.023640
+                       set hypothesis    elpd     mcse lr_hypothesis_over_H0
+                   primary         H0 -0.6690 0.001461               1.00000
+                   primary         H1 -1.6193 0.037934               0.38664
+                   primary         H2 -0.6687 0.001442               1.00030
+                   primary         H3 -2.4804 0.067910               0.16343
+                  extended         H0 -0.6065 0.001860               1.00000
+                  extended         H1 -1.9742 0.041277               0.25470
+                  extended         H2 -0.6067 0.001893               0.99979
+                  extended         H3 -3.4990 0.073829               0.05544
+ extended_plus_sensitivity         H0 -4.7533 0.002159               1.00000
+ extended_plus_sensitivity         H1 -2.6563 0.049536               8.14132
+ extended_plus_sensitivity         H2 -4.7523 0.002182               1.00095
+ extended_plus_sensitivity         H3 -3.9747 0.077521               2.17835
+  extended_depaula_rho_0.3         H0 -0.7441 0.001712               1.00000
+  extended_depaula_rho_0.3         H1 -2.0846 0.040955               0.26171
+  extended_depaula_rho_0.3         H2 -0.7441 0.001726               1.00004
+  extended_depaula_rho_0.3         H3 -3.5564 0.073061               0.06007
+  extended_depaula_rho_0.7         H0 -0.4167 0.002241               1.00000
+  extended_depaula_rho_0.7         H1 -1.8270 0.041915               0.24407
+  extended_depaula_rho_0.7         H2 -0.4174 0.002307               0.99932
+  extended_depaula_rho_0.7         H3 -3.4252 0.075199               0.04937
+06b run time 1.7 min on 10 worker(s); Bested simulation 1.0 min for 1000 draws x 4 hypotheses at 4000 subjects per sequence: 0.016 s per draw (wall) and 0.16 worker-seconds per draw.

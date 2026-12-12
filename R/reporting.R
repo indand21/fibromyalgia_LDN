@@ -1,36 +1,167 @@
 # Reporting helpers shared by scripts 10 and 11 and by the run driver's sensitivity summary (R3b).
 # Pure functions of result tables: no file access, no random numbers.
 
+# ---- R5 labels (design D14) and American spelling (design D14, ruling R3) ----
+# Every hypothesis code shown in a figure, legend or table carries one of these labels. H1 is "MOR blockade with adaptation"
+# (the word "intermittent" is dropped, design D14); H2 (TLR4 at its measured potency) predicts what H0 predicts, so the held-out
+# evidence merges it into the null class (design D5).
+HYP_LABELS <- c(H0 = "H0: null (placebo only)", H1 = "H1: MOR blockade with adaptation",
+                H2 = "H2: TLR4 (predicts as H0)", H3 = "H3: OGFr")
+CLASS_LABELS <- c(null = "null (H0; H2 identical)", H1 = "H1: MOR blockade with adaptation", H3 = "H3: OGFr")
+TRIAL_LABELS <- c(final = "FINAL (day 84)", innova = "INNOVA (day 90)", total = "total (FINAL + INNOVA)")
+# The daily PET protocols are scans after a fixed number of daily doses (28; script 14), not steady state; `daily` is a sprintf()
+# template for that count, taken from the data.
+PET_REGIMEN_LABELS <- c(single = "single dose", daily = "after %d daily doses")
+LADDER_GROUP_LABELS <- c(exposure = "Exposure, once daily at steady state (trough to peak)", affinity = "Affinity (Kd or IC50; ticks: 10, 50, 90% occupancy)",
+                         none = "No measured affinity")
+# The sentence every table note carries where hypotheses appear only as codes (design D14: the H1 label in every table).
+HYP_KEY_NOTE <- paste0("Hypotheses: ", paste(HYP_LABELS, collapse = "; "), ". Classes of the held-out evidence: ",
+                       paste(sprintf("%s = %s", names(CLASS_LABELS), CLASS_LABELS), collapse = "; "), ".")
+# All label vectors above, for the spelling test (tests/testthat/test-reporting.R).
+REPORT_LABELS <- list(hypothesis = HYP_LABELS, class = CLASS_LABELS, trial = TRIAL_LABELS,
+                      pet_regimen = PET_REGIMEN_LABELS, ladder_group = LADDER_GROUP_LABELS, hypothesis_key = HYP_KEY_NOTE)
+
+# The gate's list (manuscript/check_consistency.py, BRITISH_MARKERS; ruling R3), copied verbatim, plus the British forms this
+# code base has produced (the "-isation" family, "summarise", "factorise", ...). Matching is case-insensitive on substrings;
+# the exceptions are American words that contain a marker ("organism" contains "organis").
+BRITISH_MARKERS <- c("anaesthesi", "randomis", "modelling", "tumour", "minimis", "maximis",
+                     "characterise", "characterisation", "behaviour", "haemo", "oedema", "ageing", "labelled", "organis", "colour",
+                     "favour", "centre", "fibre", "defence", "licence", "catalogue")
+BRITISH_MARKERS_EXTRA <- c("isation", "sensitis", "normalis", "factoris", "summaris", "analysed", "analysing", "recognis", "parameteris",
+                           "standardis", "utilis", "visualis", "stabilis", "penalis", "categoris", "prioritis", "antagonis", "signalling",
+                           "modelled", "labelling", "digitis", "equalis")
+BRITISH_MARKER_EXCEPTIONS <- c("organism")
+# The markers found in `x` (a character vector; NA ignored), each once.
+british_hits <- function(x) {
+  x <- tolower(as.character(x[!is.na(x)]))
+  for (e in BRITISH_MARKER_EXCEPTIONS) x <- gsub(e, "", x, fixed = TRUE)
+  m <- c(BRITISH_MARKERS, BRITISH_MARKERS_EXTRA)
+  m[vapply(m, function(k) any(grepl(k, x, fixed = TRUE)), TRUE)]
+}
+
+# ---- the PET fit of the equal-koff refit against the adopted fit (R5 verification I1) ----
+# The weighted SSE is a chi-squared statistic, so the criterion of the keq decision, 3.84 (the 95% point of chi-squared on 1 df),
+# decides whether the refit fits worse, better or about as well; a difference exactly at the threshold counts as worse or
+# better. One function for scripts 03 (occupancy_sensitivity_J.csv), 10 (fig7_occupancy B) and 11
+# (tableS_occupancy_sensitivity.csv), so no text carries a fixed ranking claim. alt_wsse: the refit with koff_BN base = koff_NTX;
+# ref_wsse: the adopted fit (the assumed 10:1 ratio). `text` continues a sentence whose subject is the refit.
+WSSE_COMPARISON_TEXT <- c(
+  worse = "fits the PET data worse (weighted SSE %.1f against %.1f), so the data favor the assumed ratio",
+  better = "fits the PET data better (weighted SSE %.1f against %.1f), so the data favor equal base rates over the assumed ratio",
+  similar = "fits the PET data about as well (weighted SSE %.1f against %.1f; difference below %.2f), so the PET data do not discriminate the assumed ratio")
+wsse_comparison_phrase <- function(alt_wsse, ref_wsse, threshold = stats::qchisq(0.95, 1)) {
+  ok <- function(x) length(x) == 1 && is.numeric(x) && is.finite(x)
+  if (!ok(alt_wsse) || !ok(ref_wsse) || !ok(threshold) || threshold <= 0)
+    stop("wsse_comparison_phrase: needs one finite weighted SSE for each fit and a positive threshold", call. = FALSE)
+  d <- alt_wsse - ref_wsse
+  direction <- if (d >= threshold) "worse" else if (-d >= threshold) "better" else "similar"
+  text <- if (direction == "similar") sprintf(WSSE_COMPARISON_TEXT[["similar"]], alt_wsse, ref_wsse, threshold) else
+    sprintf(WSSE_COMPARISON_TEXT[[direction]], alt_wsse, ref_wsse)
+  list(direction = direction, text = text)
+}
+
+# ---- the goodness-of-fit wording of the stage-J PET fit (pet_test_note.txt; R5 verification M4) ----
+# The weighted SSE is a chi-squared statistic on `df` degrees of freedom when the assumed sds are right, so its upper-tail P
+# decides the wording: P >= alpha is consistent with the documented default sd, P < alpha says the assumed sds may be optimistic.
+pet_gof_sd_phrase <- function(wsse, df, default_sd, alpha = 0.05) {
+  if (length(wsse) != 1 || !is.finite(wsse) || wsse < 0 || length(df) != 1 || !is.finite(df) || df <= 0)
+    stop("pet_gof_sd_phrase: needs one finite non-negative weighted SSE and positive degrees of freedom", call. = FALSE)
+  p <- stats::pchisq(wsse, df, lower.tail = FALSE)
+  consistent <- p >= alpha
+  list(p = p, consistent = consistent, text = if (consistent)
+    sprintf("consistent with the documented default sd of %g percentage points for the rows that report none (chi-squared P = %.2f)", default_sd, p) else
+    sprintf("larger than expected under the documented default sd of %g percentage points (chi-squared P = %.3f), so the assumed sds may be optimistic",
+            default_sd, p))
+}
+
+# The label of hypothesis codes (unknown values are returned unchanged), and a table with a hypothesis_label column right after
+# its `hypothesis` column (design D14: the H1 label in every table).
+hyp_label <- function(h) ifelse(h %in% names(HYP_LABELS), unname(HYP_LABELS[as.character(h)]), as.character(h))
+with_hyp_label <- function(d) {
+  if (!"hypothesis" %in% names(d) || "hypothesis_label" %in% names(d)) return(d)
+  i <- match("hypothesis", names(d))
+  out <- cbind(d[, seq_len(i), drop = FALSE], hypothesis_label = hyp_label(d$hypothesis), stringsAsFactors = FALSE)
+  if (i < ncol(d)) out <- cbind(out, d[, (i + 1):ncol(d), drop = FALSE], stringsAsFactors = FALSE)
+  out
+}
+
+# A scenario's display label from its scenario_grid.csv row(s), e.g. "fp_dose PK, kpuu_BN 0.1 (reference)".
+scenario_label <- function(grid, id = grid$id) {
+  g <- grid[match(id, grid$id), , drop = FALSE]
+  if (anyNA(g$id)) stop("scenario_label: scenario(s) not in scenario_grid.csv: ", paste(id[is.na(g$id)], collapse = ", "), call. = FALSE)
+  role <- ifelse(g$is_reference, " (reference)", ifelse(g$is_coreference, " (co-reference)", ""))
+  sprintf("%s PK, kpuu_BN %s%s", g$pk_structure, vapply(g$kpuu_BN, format, ""), role)
+}
+
+# ---- the target-engagement ladder (Figure: fig_ladder) ----
+# One row per marker on a common nM axis: unbound plasma naltrexone (NTX) and 6-beta-naltrexol (BN) over one steady-state
+# dosing interval (trough to peak) under each PK structure; brain BN for every kpuu_BN > 0 of the grid under the reference PK
+# structure, at the equilibrium partition kpuu_BN x unbound plasma BN (the keq lag is ignored; kpuu_BN 0 has no brain BN and
+# no row); the in vitro affinities; the range of the stage-J in vivo MOR Kd over the D2-consistent scenarios (point: the
+# reference); the TLR4 IC50 and an OGFr band with no measured affinity, which spans the whole axis. Affinity rows carry the
+# concentrations of 10, 50 and 90% occupancy of a single ligand, C = Kd p / (1 - p): Kd / 9, Kd and 9 Kd.
+#   profiles     named list by PK structure of one steady-state interval at the dose (columns Cu_NTX, Cu_BN; nM)
+#   affinity     data.frame(target, analyte, kd_nM): in vitro constants
+#   kd_in_vivo   data.frame(analyte, lo, hi, reference): stage-J MOR Kd (nM)
+LADDER_ISO_P <- c(iso10 = 0.1, iso50 = 0.5, iso90 = 0.9)
+ladder_data <- function(profiles, kpuu_grid, affinity, kd_in_vivo, tlr4_ic50_nM, reference_structure = "fp_dose", dose_mg = 4.5) {
+  if (!reference_structure %in% names(profiles))
+    stop("ladder_data: no exposure profile for the reference PK structure ", reference_structure, call. = FALSE)
+  an <- c(NTX = "NTX", BN = "6-beta-naltrexol")
+  row <- function(marker, label, group, lo, hi, point = NA_real_)
+    data.frame(marker = marker, label = label, group = group, lo = lo, hi = hi, point = point, stringsAsFactors = FALSE)
+  rows <- list()
+  for (a in names(an)) for (st in names(profiles)) {
+    v <- profiles[[st]][[paste0("Cu_", a)]]
+    if (is.null(v) || !length(v)) stop("ladder_data: the ", st, " profile has no Cu_", a, " column", call. = FALSE)
+    rows[[length(rows) + 1]] <- row(sprintf("plasma_%s_%s", a, st), sprintf("Unbound plasma %s, %g mg (%s PK)", an[[a]], dose_mg, st),
+                                    "exposure", min(v), max(v), mean(v))
+  }
+  bn <- profiles[[reference_structure]]$Cu_BN
+  for (k in kpuu_grid[kpuu_grid > 0])
+    rows[[length(rows) + 1]] <- row(sprintf("brain_BN_kpuu_%s", format(k)), sprintf("Brain 6-beta-naltrexol, kpuu_BN %s (%s PK)", format(k), reference_structure),
+                                    "exposure", k * min(bn), k * max(bn), k * mean(bn))
+  for (i in seq_len(nrow(affinity))) { a <- affinity[i, ]
+    rows[[length(rows) + 1]] <- row(sprintf("kd_%s_%s_in_vitro", a$target, a$analyte), sprintf("%s Kd, %s (in vitro)", a$target, an[[a$analyte]]),
+                                    "affinity", a$kd_nM, a$kd_nM, a$kd_nM) }
+  for (i in seq_len(nrow(kd_in_vivo))) { a <- kd_in_vivo[i, ]
+    rows[[length(rows) + 1]] <- row(sprintf("kd_MOR_%s_stage_J", a$analyte), sprintf("MOR Kd, %s (stage J in vivo; D2-consistent range)", an[[a$analyte]]),
+                                    "affinity", a$lo, a$hi, a$reference) }
+  rows[[length(rows) + 1]] <- row("ic50_TLR4_NTX", "TLR4 IC50, (+)-naltrexone, murine BV-2", "affinity", tlr4_ic50_nM, tlr4_ic50_nM, tlr4_ic50_nM)
+  d <- do.call(rbind, rows)
+  span <- c(min(d$lo), max(d$hi)) * c(1 / 3, 3)
+  d <- rbind(d, row("OGFr", "OGFr: no measured affinity", "none", span[1], span[2]))
+  for (k in names(LADDER_ISO_P)) d[[k]] <- ifelse(d$group == "affinity", d$point * LADDER_ISO_P[[k]] / (1 - LADDER_ISO_P[[k]]), NA_real_)
+  if (any(!is.finite(d$lo) | !is.finite(d$hi) | d$lo <= 0 | d$hi < d$lo)) stop("ladder_data: non-positive or inverted concentration range", call. = FALSE)
+  d$order <- seq_len(nrow(d))
+  rownames(d) <- NULL
+  d
+}
+
 # ---- Prior SD of every sampled parameter, on the scale the sampler uses (Table 2 relabel, review M1) ----
-# Closed forms of the priors in log_prior() (R/hypotheses.R); tested against log_prior() by numerical integration.
-#   mu_p           N(logit(pbo_rel_mean), pbo_logit_sd)                       -> pbo_logit_sd
-#   log_tau        tau ~ half-normal(0.5), so log tau = log 0.5 + log|Z|       -> sqrt(pi^2 / 8) = 1.111
-#   log_sigma_rel  sigma_rel ~ half-normal(0.05), same argument                -> sqrt(pi^2 / 8)
-#   eta_<trial>    eta | tau ~ N(0, tau), tau ~ half-normal(0.5): marginal     -> sqrt(E[tau^2]) = 0.5
-#   log_kpbo       N(log 0.106, per-day SE / value), log_scale_prior()         -> 0.0786
-#   log_kout, log_kA  N(log 0.1, 1)                                            -> 1
-#   log_gamma      N(0, 0.5)                                                   -> 0.5
-#   logit_Emax     Emax ~ U(0, 1), so logit(Emax) is standard logistic         -> pi / sqrt(3) = 1.814
-#   log10_Kd_OGFr  N(0, 2)                                                     -> 2
+# Closed forms of the priors log_prior() evaluates, per family of their one specification (prior_spec(), R/hypotheses.R);
+# tested against log_prior() by numerical integration.
+#   normal         N(mean, sd)                                                 -> sd (mu_p, log_kpbo, log_kout, log_kA, log_gamma, ...)
+#   half_normal    exp(x) ~ half-normal(s), so x = log s + log|Z|              -> sqrt(pi^2 / 8) = 1.111, whatever s (log_tau, log_sigma_rel)
+#   hierarchical   eta | tau ~ N(0, tau), tau = exp(<scale>) ~ half-normal(s)  -> marginal sqrt(E[tau^2]) = s = 0.5 (eta_<trial>)
+#   uniform_logit  Emax ~ U(0, 1), so logit(Emax) is standard logistic         -> pi / sqrt(3) = 1.814 (logit_Emax)
 PRIOR_SD_HALFNORMAL_LOG <- sqrt(pi^2 / 8)
 prior_sd_on_sampler_scale <- function(variable, priors) {
+  s <- prior_spec(priors)
   one <- function(v) {
-    if (v == "mu_p") return(priors$value[priors$parameter == "pbo_logit_sd"])
-    if (v %in% c("log_tau", "log_sigma_rel")) return(PRIOR_SD_HALFNORMAL_LOG)
-    if (startsWith(v, "eta_")) return(0.5)
-    if (v == "log_kpbo") return(log_scale_prior(priors, "kpbo_per_day")$sd)
-    if (v %in% c("log_kout", "log_kA")) return(1)
-    if (v == "log_gamma") return(0.5)
-    if (v == "logit_Emax") return(pi / sqrt(3))
-    if (v == "log10_Kd_OGFr") return(2)
-    stop("prior_sd_on_sampler_scale: no prior SD defined for parameter '", v,
-         "'; add its closed form here (Table 2 labels are computed, never typed by hand)", call. = FALSE)
+    p <- s[[if (startsWith(v, "eta_")) "eta" else v]]
+    if (is.null(p))
+      stop("prior_sd_on_sampler_scale: no prior SD defined for parameter '", v,
+           "'; add its prior to prior_spec() (Table 2 labels are computed, never typed by hand)", call. = FALSE)
+    switch(p$family, normal = p$sd, half_normal = PRIOR_SD_HALFNORMAL_LOG, hierarchical = s[[p$scale]]$sd,
+           uniform_logit = pi / sqrt(3),
+           stop("prior_sd_on_sampler_scale: no closed-form SD for the prior family '", p$family, "'", call. = FALSE))
   }
   vapply(variable, one, 0, USE.NAMES = FALSE)
 }
 
 # Table 2 source_type by computation (controller ruling, R3b item 3): posterior SD / prior SD >= threshold means the
-# two training observations did not narrow the prior, so the parameter is labelled prior-determined.
+# two training observations did not narrow the prior, so the parameter is labeled prior-determined.
 PRIOR_DETERMINED_RATIO <- 0.9
 posterior_source_type <- function(post_sd, prior_sd, threshold = PRIOR_DETERMINED_RATIO) {
   r <- post_sd / prior_sd

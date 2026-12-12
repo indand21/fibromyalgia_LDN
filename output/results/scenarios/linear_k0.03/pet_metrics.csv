@@ -1,0 +1,10 @@
+"stage","n","RMSE","MAE","n_within_15","rows","wSSE"
+"A",11,32.8146779486188,27.6940229387499,3,"all rows (held-out: stage A fits no PET row)",120.201930869141
+"A2 held-out",5,52.9848304518679,49.6256390903974,0,"held-out rows only (n = 5)",169.208710133276
+"A held-out (matched)",5,41.0885208926346,36.8083308761608,1,"same held-out rows as A2 held-out",86.1669185504927
+"A2 all",11,36.1144317598057,25.5664400007608,6,"all rows (6 calibration + 5 held-out)",172.30683717932
+"A2 calibration",6,7.18578115220547,5.51710742606353,6,"calibration rows (Rabiner; fitted)",3.09812704604348
+"A calibration",6,23.8170150378004,20.0987663242408,2,"calibration rows (Rabiner; not fitted under A)",34.0350123186486
+"J all",11,13.1879960546951,9.59443171744778,9,"all rows (all are calibration data for J)",19.1319069329538
+"J Rabiner",6,13.4551671342421,9.03228391856119,5,"Rabiner rows (calibration)",10.8624913566234
+"J Lee + Weerts",5,12.8600661247355,10.2690090761117,4,"Lee 1988 and Weerts 2008 rows (calibration)",8.2694155763304

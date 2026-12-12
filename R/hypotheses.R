@@ -47,28 +47,95 @@ log_scale_prior <- function(priors, nm) {
   list(mean = log(v), sd = s / v, converted = TRUE, scale = sc)
 }
 
-log_prior <- function(par, hyp, priors, trials) {
+# ---- The priors: ONE specification (R5 D7, ruling R24) ----
+# Every prior term on the sampler's scale, in the order log_prior() adds them up. log_prior() evaluates this specification
+# (the MCMC target of script 04), log_prior_terms() splits it by term (script 15's power-scaling groups) and sample_prior()
+# draws from it, so the density the sampler targets and the prior draws shown next to the posteriors cannot drift apart.
+# mu_p carries the meta-analytic pooled placebo mean with its SE (a prior LOCATION, legitimately tight); between-trial
+# heterogeneity is carried by tau, and a trial's ceiling is inv_logit(mu_p + eta_trial) with eta ~ N(0, tau) and
+# tau ~ half-normal(0.5) (review I9; controller ruling 2026-10-01). log_kpbo's per-day SE is converted to a log-scale SD
+# by log_scale_prior() (review C2). Families:
+#   normal         x ~ N(mean, sd)
+#   half_normal    exp(x) ~ half-normal(sd): the half-normal log density of exp(x) plus the Jacobian x   [log_tau, log_sigma_rel]
+#   hierarchical   eta_t ~ N(0, exp(<scale>)) for every training trial t, <scale> = log_tau; ONE term summed over t   [eta]
+#   uniform_logit  inv_logit(x) ~ U(0, 1): log plogis(x) + log plogis(-x), the logistic density (stable)   [logit_Emax]
+prior_spec <- function(priors) {
   need <- c("pbo_rel_mean", "pbo_logit_sd", "kpbo_per_day")
   miss <- setdiff(need, priors$parameter)
   if (length(miss)) stop("priors missing required parameter(s): ", paste(miss, collapse = ", "))
-  pv <- function(nm, col = "value") priors[[col]][priors$parameter == nm]
+  pv <- function(nm) { v <- priors$value[priors$parameter == nm]
+    if (length(v) != 1 || !is.finite(v)) stop("priors need exactly one finite '", nm, "' value (found ", length(v), ")")
+    v }
   kp <- log_scale_prior(priors, "kpbo_per_day")
-  tau <- exp(par[["log_tau"]])
-  # mu_p carries the meta-analytic pooled placebo mean with its SE (a prior LOCATION, legitimately tight);
-  # between-trial heterogeneity is carried by tau, and a trial's ceiling is inv_logit(mu_p + eta_trial)
-  # with eta ~ N(0, tau) and tau ~ half-normal(0.5) (review I9; controller ruling 2026-10-01).
-  lp <- stats::dnorm(par[["mu_p"]], logit(pv("pbo_rel_mean")), pv("pbo_logit_sd"), log = TRUE) +
-    stats::dnorm(tau, 0, 0.5, log = TRUE) + par[["log_tau"]] +                 # half-normal(0.5) + Jacobian
-    sum(stats::dnorm(par[paste0("eta_", trials)], 0, tau, log = TRUE)) +
-    stats::dnorm(par[["log_kpbo"]], kp$mean, kp$sd, log = TRUE) +              # per-day SE converted to a log-scale SD
-    stats::dnorm(par[["log_kout"]], log(0.1), 1, log = TRUE) +
-    stats::dnorm(exp(par[["log_sigma_rel"]]), 0, 0.05, log = TRUE) + par[["log_sigma_rel"]]  # half-normal(0.05) + Jacobian
-  if (hyp != "H0") { z <- par[["logit_Emax"]]                                     # Emax ~ U(0,1), stable Jacobian
-                     lp <- lp + stats::plogis(z, log.p = TRUE) + stats::plogis(-z, log.p = TRUE) }
-  if (hyp == "H1") lp <- lp + stats::dnorm(par[["log_kA"]], log(0.1), 1, log = TRUE) +
-    stats::dnorm(par[["log_gamma"]], 0, 0.5, log = TRUE)
-  if ("log10_Kd_OGFr" %in% names(par)) lp <- lp + stats::dnorm(par[["log10_Kd_OGFr"]], 0, 2, log = TRUE)
-  lp
+  list(mu_p          = list(family = "normal", mean = logit(pv("pbo_rel_mean")), sd = pv("pbo_logit_sd")),
+       log_tau       = list(family = "half_normal", sd = 0.5),
+       eta           = list(family = "hierarchical", scale = "log_tau"),
+       log_kpbo      = list(family = "normal", mean = kp$mean, sd = kp$sd),
+       log_kout      = list(family = "normal", mean = log(0.1), sd = 1),
+       log_sigma_rel = list(family = "half_normal", sd = 0.05),
+       logit_Emax    = list(family = "uniform_logit"),
+       log_kA        = list(family = "normal", mean = log(0.1), sd = 1),
+       log_gamma     = list(family = "normal", mean = 0, sd = 0.5),
+       log10_Kd_OGFr = list(family = "normal", mean = 0, sd = 2))
+}
+
+# The prior terms of a hypothesis, in prior_spec() order: the placebo and disease terms always, Emax for every drug hypothesis,
+# kA and gamma for H1, and Kd_OGFr whenever it is a free parameter (H3 without a curated Kd).
+prior_terms_of <- function(hyp, par_names) {
+  t <- c("mu_p", "log_tau", "eta", "log_kpbo", "log_kout", "log_sigma_rel")
+  if (hyp != "H0") t <- c(t, "logit_Emax")
+  if (hyp == "H1") t <- c(t, "log_kA", "log_gamma")
+  if ("log10_Kd_OGFr" %in% par_names) t <- c(t, "log10_Kd_OGFr")
+  t
+}
+
+# The addends of the log prior, each named by its term, in the order and with the operands of the R4 log_prior(): a
+# half-normal term is its density and its Jacobian, Emax's term is its two log-logistic parts, eta is one sum over trials.
+log_prior_addends <- function(par, hyp, priors, trials) {
+  s <- prior_spec(priors)
+  one <- function(k) { p <- s[[k]]
+    switch(p$family,
+      normal = stats::dnorm(par[[k]], p$mean, p$sd, log = TRUE),
+      half_normal = c(stats::dnorm(exp(par[[k]]), 0, p$sd, log = TRUE), par[[k]]),
+      hierarchical = sum(stats::dnorm(par[paste0("eta_", trials)], 0, exp(par[[p$scale]]), log = TRUE)),
+      uniform_logit = c(stats::plogis(par[[k]], log.p = TRUE), stats::plogis(-par[[k]], log.p = TRUE)),
+      stop("prior_spec: unknown prior family '", p$family, "' for ", k)) }
+  terms <- prior_terms_of(hyp, names(par))
+  a <- lapply(terms, one)
+  stats::setNames(unlist(a), rep(terms, lengths(a)))
+}
+
+# The left-to-right sum of the addends: the R4 arithmetic, so its values are bit-identical to the R4 function.
+log_prior <- function(par, hyp, priors, trials) Reduce(`+`, log_prior_addends(par, hyp, priors, trials))
+
+# One value per prior term (named by term, prior_spec() order); they add up to log_prior().
+log_prior_terms <- function(par, hyp, priors, trials) {
+  a <- log_prior_addends(par, hyp, priors, trials)
+  vapply(split(unname(a), factor(names(a), levels = unique(names(a)))), function(x) Reduce(`+`, x), 0)
+}
+
+# n independent draws from the prior (prior_spec()) of the parameters par_names, columns in that order, with their own
+# Mersenne-Twister stream from `seed` (with_mt_seed). par_names must hold exactly the free parameters the prior covers.
+sample_prior <- function(n, hyp, priors, trials, par_names = names(init_par(hyp, trials)), seed) {
+  s <- prior_spec(priors); terms <- prior_terms_of(hyp, par_names)
+  covered <- c(setdiff(terms, "eta"), paste0("eta_", trials))
+  if (length(bad <- setdiff(par_names, covered)))
+    stop("sample_prior: no prior is specified for parameter(s) ", paste(bad, collapse = ", "), " under ", hyp, call. = FALSE)
+  if (length(bad <- setdiff(covered, par_names)))
+    stop("sample_prior: parameter(s) ", paste(bad, collapse = ", "), " of the ", hyp, " prior are missing from par_names", call. = FALSE)
+  d <- with_mt_seed(seed, {
+    out <- list()
+    for (k in terms) { p <- s[[k]]
+      switch(p$family,
+        normal = { out[[k]] <- stats::rnorm(n, p$mean, p$sd) },
+        half_normal = { out[[k]] <- log(abs(stats::rnorm(n, 0, p$sd))) },
+        hierarchical = { if (is.null(out[[p$scale]])) stop("sample_prior: the scale ", p$scale, " of ", k, " must be drawn before it")
+                         for (e in paste0("eta_", trials)) out[[e]] <- stats::rnorm(n, 0, exp(out[[p$scale]])) },
+        uniform_logit = { out[[k]] <- logit(stats::runif(n)) },
+        stop("prior_spec: unknown prior family '", p$family, "' for ", k)) }
+    out })
+  m <- do.call(cbind, d[par_names]); colnames(m) <- par_names
+  m
 }
 
 # Scale of an outcome on its own units: pct_reduction is in percent, change_nrs in NRS points.
@@ -112,10 +179,136 @@ shared_resid_loglik_pointwise <- function(r, se, u) {
   -0.5 * log(2 * pi) + 0.5 * log(cbar) - 0.5 * g^2 / cbar
 }
 
-log_lik_arms <- function(par, hyp, arms, cache, fixed, pointwise = FALSE) {
+# The same two quantities for r ~ N(0, Sigma) with a FULL covariance (the crossover pair, R5 D10): the joint log density, and
+# the leave-one-out conditionals log p(r_i | r_-i) = -1/2 log(2 pi) + 1/2 log(cbar_i) - 1/2 g_i^2 / cbar_i with P = Sigma^-1,
+# g = P r and cbar_i = P_ii (Burkner, Gabry & Vehtari 2021). shared_resid_loglik() and shared_resid_loglik_pointwise() are the
+# closed forms of the case Sigma = D + u u'.
+mvn_loglik <- function(r, Sigma) {
+  L <- chol(Sigma)                                     # Sigma = L'L, L upper triangular
+  z <- backsolve(L, r, transpose = TRUE)
+  -0.5 * (length(r) * log(2 * pi) + sum(z^2)) - sum(log(diag(L)))
+}
+mvn_loglik_pointwise <- function(r, Sigma) {
+  P <- chol2inv(chol(Sigma)); g <- drop(P %*% r); cbar <- diag(P)
+  -0.5 * log(2 * pi) + 0.5 * log(cbar) - 0.5 * g^2 / cbar
+}
+
+# ---- The training likelihood: "arms" (the primary) or "crossover" (the training-crossover sensitivity, R5 D10) ----
+TRAINING_MODELS <- c("arms", "crossover")
+
+# The training likelihood script 04 fits, from V5_TRAINING_MODEL: unset means "arms" (run_all.R unsets it before the primary,
+# sensitivity and scenario passes); run_training_crossover_pass() sets "crossover". Any other value, the empty string
+# included, is an error.
+training_model_from_env <- function(value = Sys.getenv("V5_TRAINING_MODEL", unset = "arms")) {
+  if (length(value) != 1 || is.na(value) || !value %in% TRAINING_MODELS)
+    stop("V5_TRAINING_MODEL must be one of ", paste0("'", TRAINING_MODELS, "'", collapse = ", "), " (got '",
+         paste(value, collapse = "', '"), "')", call. = FALSE)
+  value
+}
+
+# Younger 2013 (DOI 10.1002/art.37734) is a counterbalanced crossover WITHOUT washout: a 2-week baseline without capsules, then
+# placebo (4 weeks) and LDN 4.5 mg (12 weeks) in randomized order. efficacy_training.csv holds one row per condition: `day` is
+# the condition's length (placebo 28, LDN 84 days), `schedule` its dosing from the condition's start, `mean` and `se` the
+# observed mean percent reduction in daily pain from the baseline and its SE. The arms model reads each row as an independent
+# arm simulated from day 0 and scored on its last day; the crossover model simulates both sequences of the trial instead.
+YOUNGER2013_TRIAL <- "younger2013"
+YOUNGER2013_BASELINE_DAYS <- 14L          # the 2-week baseline without capsules
+YOUNGER2013_ENDPOINT_WINDOW_DAYS <- 3L    # a condition's endpoint is the mean of its final 3 days (spec D10)
+
+# The two Younger 2013 sequences, built from its rows of `arms` (crossover_design(); each condition is named by its row's `arm`):
+# placebo_first = placebo then LDN, ldn_first = LDN then placebo, each ONE continuous schedule from the first capsule on day 0, so
+# H1 adaptation, occupancy and the placebo time course carry over from the first condition into the second. The baseline
+# precedes day 0: the design's day-0 "baseline" assessment, a mean over the 14 baseline days.
+younger2013_crossover_design <- function(arms) {
+  y <- arms[arms$trial == YOUNGER2013_TRIAL, , drop = FALSE]
+  pbo <- y[y$arm == "placebo", , drop = FALSE]; ldn <- y[y$arm != "placebo", , drop = FALSE]
+  if (nrow(pbo) != 1 || nrow(ldn) != 1)
+    stop("the crossover training model needs exactly one Younger 2013 (trial '", YOUNGER2013_TRIAL, "') placebo row and one LDN ",
+         "row (found ", nrow(pbo), " and ", nrow(ldn), ")", call. = FALSE)
+  if (!all(y$outcome == "pct_reduction"))
+    stop("the crossover training model scores Younger 2013 as pct_reduction from baseline (found ",
+         paste(unique(y$outcome), collapse = ", "), ")", call. = FALSE)
+  if (any(parse_schedule(pbo$schedule)$dose_mg != 0)) stop("the Younger 2013 placebo schedule gives drug: ", pbo$schedule, call. = FALSE)
+  if (!any(parse_schedule(ldn$schedule)$dose_mg > 0)) stop("the Younger 2013 LDN schedule gives no drug: ", ldn$schedule, call. = FALSE)
+  cond <- function(a) data.frame(condition = a$arm, days = a$day, schedule = a$schedule, stringsAsFactors = FALSE)
+  crossover_design(list(placebo_first = rbind(cond(pbo), cond(ldn)), ldn_first = rbind(cond(ldn), cond(pbo))),
+                   endpoint_window_days = YOUNGER2013_ENDPOINT_WINDOW_DAYS,
+                   assessments = data.frame(label = "baseline", day = 0, window_days = YOUNGER2013_BASELINE_DAYS))
+}
+
+# The design is a function of the Younger 2013 rows alone, and building it costs about 4 ms, a fifth of a crossover likelihood
+# evaluation; it is built once per distinct content of those rows and remembered (as baseline_parent() remembers its solves).
+.younger2013_design_memo <- new.env(parent = emptyenv())
+younger2013_design_cached <- function(arms) {
+  i <- arms$trial == YOUNGER2013_TRIAL            # the prefix keeps the key non-empty when there are no rows (the builder then stops)
+  key <- paste0("rows:", paste(arms$arm[i], arms$schedule[i], arms$day[i], arms$outcome[i], sep = "|", collapse = ";"))
+  if (is.null(.younger2013_design_memo[[key]])) .younger2013_design_memo[[key]] <- younger2013_crossover_design(arms)
+  .younger2013_design_memo[[key]]
+}
+
+# The predicted Younger 2013 condition endpoints of the crossover model: the noise-free mean trajectory of the TYPICAL subject
+# (placebo ceiling pmax_trial(par, "younger2013"), Emax; no between-subject or residual variability), i.e. the population mean
+# of simulate_crossover() with n = 1 and omega_p = omega_e = sd_res = 0. It runs the same simulate_arm_vec() path on the same
+# sequence profiles but draws no random number, so the likelihood is a deterministic function of par and leaves the sampler's
+# random stream alone (the tests check that it matches simulate_crossover() to 1e-10; the two differ only by the rounding of
+# inv_logit(logit(p)) and of pain0 * x / pain0).
+# The final 3 days of each condition, in the simulator's own day convention (simulate_arm_vec(): rel row d + 1 = day d; day 0 is
+# the pre-dose state and day d the state after the d-th daily dose): a condition starting on day s and lasting L days covers days
+# s + 1, ..., s + L = end_day, and its final 3 days are end_day - 2, end_day - 1 and end_day, the window of simulate_crossover()'s
+# condition_end rows. Younger 2013: placebo-first, placebo days 26-28 and LDN days 110-112; LDN-first, LDN days 82-84 and
+# placebo days 110-112. (Script 06b reads a Bested rating on paper day k as simulator day k - 1; against that reading these
+# windows sit one day later than a condition's last three paper days.)
+# The 14-day baseline is not simulated: it precedes day 0 and neither drug nor capsules act in it (the model's placebo response
+# starts with the first capsule on day 0), so the typical subject's relative pain is 1 there and the baseline mean is its baseline
+# pain. A condition's endpoint in one sequence is therefore 100 (1 - mean relative pain over its final 3 days), and the predicted
+# endpoint averages the two sequences with equal weight.
+# Returns list(endpoint = one value per condition, by_sequence = sequences x conditions).
+younger2013_crossover_endpoints <- function(par, hyp, fixed, design, profiles) {
+  th <- theta_from(par, hyp, fixed); emax <- if (is.null(th$Emax)) 0 else th$Emax
+  pm <- pmax_trial(par, YOUNGER2013_TRIAL)
+  seqs <- setdiff(names(design), c("window", "assessments")); w <- design$window
+  conds <- design[[seqs[1]]]$periods$condition
+  by_seq <- t(vapply(seqs, function(sq) {
+    ds <- design[[sq]]; key <- crossover_profile_key(ds$schedule, ds$n_days)
+    if (is.null(profiles[[key]])) stop("younger2013_crossover_endpoints: `profiles` has no entry for schedule ", key, call. = FALSE)
+    rel <- simulate_arm_vec(hyp, th, parse_schedule(ds$schedule), ds$n_days, list(), pm, emax, profiles[[key]])[, 1]
+    pct <- vapply(ds$periods$end_day, function(e) 100 * (1 - mean(rel[seq.int(max(e - w + 1, 1), e) + 1])), 0)
+    pct[match(conds, ds$periods$condition)]
+  }, numeric(length(conds))))
+  dimnames(by_seq) <- list(seqs, conds)
+  list(endpoint = colMeans(by_seq), by_sequence = by_seq)
+}
+
+# The covariance of a correlated pair of condition means: the reported SEs with sampling correlation rho (the same subjects
+# contribute to both), plus the trial's shared model-structure residual exactly as the arms model has it (u = sigma_rel *
+# outcome_shift). At rho = 0 it is the arms model's D + u u'.
+crossover_pair_cov <- function(se, rho, u) {
+  R <- matrix(rho, length(se), length(se)); diag(R) <- 1
+  R * tcrossprod(se) + tcrossprod(u)
+}
+
+# Training log-likelihood (script 04's target, with log_prior()). training_model (R5 D10):
+#   "arms"       (default; the primary) each row is an independent arm, simulated from day 0 and scored on its day; the arms of one
+#                trial share the model-structure residual (shared_resid_loglik()). rho, pkp, bp and profiles are ignored.
+#   "crossover"  (the training-crossover sensitivity) the Younger 2013 placebo and LDN rows become ONE correlated pair, predicted
+#                by younger2013_crossover_endpoints() and scored by a bivariate normal with the reported SEs, sampling correlation
+#                rho (training_crossover_rho of model_options.csv, passed by script 04) and the arms model's shared residual
+#                (crossover_pair_cov()). Every other trial keeps its arms-model term (Younger 2009 never reaches the likelihood:
+#                it reports no SE). pkp and bp are required (ruling R12). `profiles` is crossover_profiles() of
+#                younger2013_crossover_design(arms), pkp and bp: script 04 computes it ONCE before sampling (ruling R15); NULL
+#                computes it inside the call (about 20 s for the 112-day sequences), for tests and ad hoc use only.
+# pointwise = TRUE returns one term per row of `arms` under both models: the leave-one-out conditionals p(y_i | y_-i, theta) of
+# the trial's joint normal (Burkner, Gabry & Vehtari 2021). Under "crossover" the two Younger 2013 terms are the conditionals of
+# the correlated pair (mvn_loglik_pointwise() of its full covariance; at rho = 0 they equal shared_resid_loglik_pointwise()),
+# not one joint term for the pair, so training_loo() and p_loo_table() read the same two observations under either model.
+log_lik_arms <- function(par, hyp, arms, cache, fixed, pointwise = FALSE, training_model = "arms", rho = 0.5,
+                         pkp = NULL, bp = NULL, profiles = NULL) {
+  if (length(training_model) != 1 || !training_model %in% TRAINING_MODELS)
+    stop("log_lik_arms: training_model must be one of ", paste0("'", TRAINING_MODELS, "'", collapse = ", "), call. = FALSE)
   if (any(!is.finite(arms$se)))
     stop("log_lik_arms: non-finite se in arm(s): ", paste(paste(arms$trial, arms$arm)[!is.finite(arms$se)], collapse = "; "),
          "; arms without reported dispersion must be excluded before the likelihood")
+  if (training_model == "crossover") return(log_lik_crossover(par, hyp, arms, cache, fixed, pointwise, rho, pkp, bp, profiles))
   th <- theta_from(par, hyp, fixed); sig <- exp(par[["log_sigma_rel"]])
   fit <- vapply(seq_len(nrow(arms)), function(i) {
     a <- arms[i, ]
@@ -131,13 +324,40 @@ log_lik_arms <- function(par, hyp, arms, cache, fixed, pointwise = FALSE) {
   ll
 }
 
+# The "crossover" branch of log_lik_arms() (see there).
+log_lik_crossover <- function(par, hyp, arms, cache, fixed, pointwise, rho, pkp, bp, profiles) {
+  if (is.null(pkp) || is.null(bp))
+    stop("log_lik_arms: training_model = 'crossover' needs the PK (pkp) and binding (bp) parameters", call. = FALSE)
+  if (length(rho) != 1 || !is.finite(rho) || abs(rho) >= 1)
+    stop("log_lik_arms: the crossover sampling correlation rho must be one number in (-1, 1)", call. = FALSE)
+  design <- younger2013_design_cached(arms)
+  if (is.null(profiles)) profiles <- crossover_profiles(design, pkp, bp)
+  else if (!identical(attr(profiles, "pkp"), pkp) || !identical(attr(profiles, "bp"), bp))
+    stop("log_lik_arms: `profiles` were computed with other PK or binding parameters", call. = FALSE)
+  e <- younger2013_crossover_endpoints(par, hyp, fixed, design, profiles)$endpoint
+  y <- which(arms$trial == YOUNGER2013_TRIAL)
+  r <- arms$mean[y] - e[arms$arm[y]]
+  u <- exp(par[["log_sigma_rel"]]) * outcome_shift(arms$outcome[y], arms$baseline_nrs[y])
+  S <- crossover_pair_cov(arms$se[y], rho, u)
+  rest <- arms[-y, , drop = FALSE]                     # every other trial: its arms-model term
+  if (!pointwise) {
+    ll <- mvn_loglik(r, S)
+    return(if (nrow(rest)) ll + log_lik_arms(par, hyp, rest, cache, fixed) else ll)
+  }
+  ll <- numeric(nrow(arms))
+  ll[y] <- mvn_loglik_pointwise(r, S)
+  if (nrow(rest)) ll[-y] <- log_lik_arms(par, hyp, rest, cache, fixed, pointwise = TRUE)
+  ll
+}
+
 # PSIS-LOO on the training arms for one fitted hypothesis (script 04; R2 items 7 and fix round 1). The pointwise
-# terms are the leave-one-out conditionals of log_lik_arms(pointwise = TRUE). p_loo is reported against the number
+# terms are the leave-one-out conditionals of log_lik_arms(pointwise = TRUE); `...` carries the training likelihood the fit
+# used (training_model, rho, pkp, bp, profiles; R5 D10). p_loo is reported against the number
 # of free parameters; p_loo is flagged unreliable when any Pareto k exceeds PARETO_K_RELIABLE (Vehtari et al. 2024).
 PARETO_K_RELIABLE <- 0.7
-training_loo <- function(f, hyp, arms, cache, fixed, n_keep = 2000) {
+training_loo <- function(f, hyp, arms, cache, fixed, n_keep = 2000, ...) {
   keep <- round(seq(1, nrow(f$draws), length.out = n_keep))
-  ll <- do.call(rbind, lapply(keep, function(i) log_lik_arms(f$draws[i, ], hyp, arms, cache, fixed, pointwise = TRUE)))
+  ll <- do.call(rbind, lapply(keep, function(i) log_lik_arms(f$draws[i, ], hyp, arms, cache, fixed, pointwise = TRUE, ...)))
   reff <- loo::relative_eff(exp(ll), chain_id = f$chain[keep])
   lo <- loo::loo(ll, r_eff = reff)
   k <- lo$diagnostics$pareto_k
@@ -162,10 +382,19 @@ p_loo_table <- function(loo_tab, n_obs) {
     elpd_loo = loo_tab$elpd_loo, elpd_loo_se = loo_tab$se,
     max_pareto_k = loo_tab$max_pareto_k, p_loo_reliable = loo_tab$p_loo_reliable, ranking_valid = loo_tab$ranking_valid,
     n_training_observations = n_obs, note = note,
-    method_note = paste("p_loo from the leave-one-out conditionals p(y_i | y_-i, theta) of the non-factorising likelihood",
+    method_note = paste("p_loo from the leave-one-out conditionals p(y_i | y_-i, theta) of the non-factorizing likelihood",
                         "(Burkner, Gabry & Vehtari 2021). Both training arms come from ONE trial and share its eta and",
                         "model-structure residual, so the training elpd must not be used for ranking."))
 }
+
+# Per-hypothesis, per-chain sampler diagnostics (output/results/mcmc_diagnostics.csv, script 04) with the training likelihood each
+# posterior targeted (f$training_model, R5 D10); run_training_crossover_pass() checks that column before it collects its pass.
+mcmc_diagnostics_table <- function(fits) do.call(rbind, lapply(fits, function(f) {
+  if (is.null(f$training_model)) stop("mcmc_diagnostics_table: the ", f$hyp, " posterior does not record its training_model", call. = FALSE)
+  data.frame(hypothesis = f$hyp, chain = seq_along(f$accept), acceptance_rate = f$accept,
+             min_ess_bulk = min(f$summary$ess_bulk, na.rm = TRUE), max_rhat = max(f$summary$rhat, na.rm = TRUE),
+             training_model = f$training_model)
+}))
 
 # Training arms used in the fit, with every exclusion reason (R3a, review M2). An arm without a reported dispersion
 # cannot enter a likelihood that needs an SE (never imputed). Where the arm's own `location` records that its

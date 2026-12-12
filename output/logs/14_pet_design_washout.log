@@ -1,0 +1,48 @@
+Script 14: 10 scenarios, 10 protocols, 500 Laplace draws per scenario, 10 workers.
+PK solves and point predictions: 0.5 min.
+Washout and onset: 0.3 min.
+Laplace draws of the protocol predictions: 80.0 min.
+Classification: 0.0 min.
+           id          protocol pred_pct ss_pred_pct true_lo95 true_hi95
+    fpdose_k1 daily28_1.5mg_24h    77.43       77.70     59.59     88.15
+    fpdose_k1 daily28_4.5mg_24h    89.92       89.93     80.00     94.88
+  fpdose_k0.3 daily28_1.5mg_24h    66.56       70.43     53.28     76.96
+  fpdose_k0.3 daily28_4.5mg_24h    85.41       87.02     78.13     90.33
+  fpdose_k0.1 daily28_1.5mg_24h    54.12       58.39     40.50     66.92
+  fpdose_k0.1 daily28_4.5mg_24h    80.04       81.85     70.94     86.72
+ fpdose_k0.03 daily28_1.5mg_24h    47.44       49.52     34.09     61.27
+ fpdose_k0.03 daily28_4.5mg_24h    77.19       78.03     67.09     84.76
+    fpdose_k0 daily28_1.5mg_24h    44.06       44.05     30.98     58.07
+    fpdose_k0 daily28_4.5mg_24h    75.75       75.75     65.08     83.79
+    linear_k1 daily28_1.5mg_24h    44.40       44.41     28.10     61.75
+    linear_k1 daily28_4.5mg_24h    66.99       66.93     50.97     79.92
+  linear_k0.3 daily28_1.5mg_24h    55.97       57.17     39.87     70.54
+  linear_k0.3 daily28_4.5mg_24h    75.86       76.59     63.07     84.99
+  linear_k0.1 daily28_1.5mg_24h    56.76       57.53     42.70     69.72
+  linear_k0.1 daily28_4.5mg_24h    76.21       76.71     65.54     84.40
+ linear_k0.03 daily28_1.5mg_24h    56.48       56.71     43.20     68.84
+ linear_k0.03 daily28_4.5mg_24h    75.95       76.07     65.87     83.88
+    linear_k0 daily28_1.5mg_24h    56.29       56.29     43.09     68.64
+    linear_k0 daily28_4.5mg_24h    75.79       75.79     65.69     83.75
+           id dose_mg onset_days
+    fpdose_k1     1.5         10
+    fpdose_k1     4.5          4
+  fpdose_k0.3     1.5         19
+  fpdose_k0.3     4.5          3
+  fpdose_k0.1     1.5         20
+  fpdose_k0.1     4.5          3
+ fpdose_k0.03     1.5          7
+ fpdose_k0.03     4.5          2
+    fpdose_k0     1.5          5
+    fpdose_k0     4.5          2
+    linear_k1     1.5          8
+    linear_k1     4.5          5
+  linear_k0.3     1.5          6
+  linear_k0.3     4.5          2
+  linear_k0.1     1.5          3
+  linear_k0.1     4.5          2
+ linear_k0.03     1.5          3
+ linear_k0.03     4.5          2
+    linear_k0     1.5          3
+    linear_k0     4.5          2
+Script 14 run time: 80.8 min; 10 scenarios, 500 Laplace draws per scenario, 10 workers.

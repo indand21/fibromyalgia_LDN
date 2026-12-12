@@ -1,0 +1,44 @@
+training likelihood: crossover 
+        trial       arm day mean   se   status
+1 younger2013   placebo  28 18.0 5.26 included
+2 younger2013 ldn_4.5mg  84 28.8 4.53 included
+3 younger2009   placebo  14  2.3   NA excluded
+4 younger2009 ldn_4.5mg  56 32.5   NA excluded
+                                                                                                                                                                   reason
+1                                                                                                                                                                        
+2                                                                                                                                                                        
+3 no dispersion reported in source; endpoint mismatch: overall fibromyalgia symptom severity 0-100 VAS, not a pain-specific score (efficacy_training.csv location column)
+4 no dispersion reported in source; endpoint mismatch: overall fibromyalgia symptom severity 0-100 VAS, not a pain-specific score (efficacy_training.csv location column)
+Younger 2013 sequence profiles (0:0;28:4.5|112, 0:4.5;84:0|112) computed once in 10.2 s; sampling correlation rho = 0.5
+16 chains (4 hypotheses x 4 chains) on 10 worker(s) in 30.4 min
+Warning message:
+Some Pareto k diagnostic values are too high. See help('pareto-k-diagnostic') for details.
+ 
+  hypothesis n_free_parameters    p_loo prior_determined_fraction max_pareto_k
+1         H0                 6 1.535147                 0.7441422    0.5617221
+2         H1                 9 1.669757                 0.8144714    0.6029562
+3         H2                 7 1.542938                 0.7795803    0.6509891
+4         H3                 8 1.568559                 0.8039301    0.8069401
+  p_loo_reliable
+1           TRUE
+2           TRUE
+3           TRUE
+4          FALSE
+   hypothesis mu_p_post_sd mu_p_prior_sd tau_post_mean tau_post_sd
+H0         H0       0.1213        0.1206        0.5195      0.3080
+H1         H1       0.1190        0.1206        0.3836      0.2832
+H2         H2       0.1220        0.1206        0.5157      0.3026
+H3         H3       0.1200        0.1206        0.3859      0.2781
+   log_kpbo_post_sd log_kpbo_prior_sd
+H0          0.07979           0.07858
+H1          0.07852           0.07858
+H2          0.07884           0.07858
+H3          0.07866           0.07858
+   hypothesis peak_dose_mg        peak_position model_ED50_mg model_ED95_mg
+H1         H1          1.5             interior     0.2803864      1.195672
+H2         H2          6.0 highest dose on grid            NA            NA
+H3         H3          6.0 highest dose on grid            NA            NA
+   observed_ED95_mg
+H1              5.4
+H2              5.4
+H3              5.4

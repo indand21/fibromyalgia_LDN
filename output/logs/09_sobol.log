@@ -1,8 +1,8 @@
   hypothesis net_effect_pp eligible
-1         H0  0.0000000000    FALSE
-2         H1  7.9313114541     TRUE
-3         H2  0.0001172742    FALSE
-4         H3  9.6206382175     TRUE
+1         H0  0.000000e+00    FALSE
+2         H1  1.004153e+01     TRUE
+3         H2  1.172742e-04    FALSE
+4         H3  9.620638e+00     TRUE
                                                      sobol_role
 1                                         not run: no drug term
 2                                                           run
@@ -11,21 +11,21 @@
 Registered S3 method overwritten by 'sensitivity':
   method    from 
   print.src dplyr
-Sobol (N = 20000, seeds 3 and 17) on 10 worker(s) in 9.3 min
-seed agreement: 6 of 36 indices disagree beyond the larger CI half-width
+Sobol (N = 20000, seeds 3 and 17) on 10 worker(s) in 6.7 min
+seed agreement: 7 of 36 indices disagree beyond the larger CI half-width
    hypothesis day     parameter        S1       ST seed_disagree_S1
 1          H0  14          <NA>        NA       NA               NA
 2          H0  84          <NA>        NA       NA               NA
-3          H1  14      log_kpbo -4.58e-05 2.11e-05            FALSE
-4          H1  14      log_kout  1.01e-01 2.44e-01            FALSE
-5          H1  14    logit_Emax  1.21e-01 3.36e-01            FALSE
-6          H1  14        log_kA  9.51e-02 2.41e-01            FALSE
-7          H1  14     log_gamma  3.44e-01 6.18e-01            FALSE
-8          H1  84      log_kpbo -4.22e-07 4.88e-10            FALSE
-9          H1  84      log_kout  1.00e-02 1.55e-02             TRUE
-10         H1  84    logit_Emax  2.30e-01 4.09e-01            FALSE
-11         H1  84        log_kA  5.43e-03 1.45e-02            FALSE
-12         H1  84     log_gamma  6.00e-01 7.65e-01             TRUE
+3          H1  14      log_kpbo -2.29e-05 2.25e-05            FALSE
+4          H1  14      log_kout  1.34e-01 2.64e-01            FALSE
+5          H1  14    logit_Emax  1.49e-01 3.36e-01            FALSE
+6          H1  14        log_kA  1.24e-01 2.60e-01            FALSE
+7          H1  14     log_gamma  3.02e-01 5.18e-01            FALSE
+8          H1  84      log_kpbo -3.63e-07 5.74e-10            FALSE
+9          H1  84      log_kout  1.24e-02 1.69e-02             TRUE
+10         H1  84    logit_Emax  3.00e-01 4.44e-01            FALSE
+11         H1  84        log_kA  6.82e-03 1.55e-02            FALSE
+12         H1  84     log_gamma  5.66e-01 6.95e-01             TRUE
 13         H2  14          <NA>        NA       NA               NA
 14         H2  84          <NA>        NA       NA               NA
 15         H3  14      log_kpbo -1.23e-04 2.11e-05            FALSE
@@ -45,7 +45,7 @@ seed agreement: 6 of 36 indices disagree beyond the larger CI half-width
 6              TRUE     TRUE
 7             FALSE     TRUE
 8             FALSE     TRUE
-9             FALSE     TRUE
+9              TRUE     TRUE
 10            FALSE     TRUE
 11            FALSE     TRUE
 12             TRUE     TRUE

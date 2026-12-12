@@ -1,18 +1,18 @@
 Warning messages:
 1: In calibrate_omegas(fits[[h]], arms, cache, sd_res = sd_res, bounds = bounds) :
-  H1: omega calibration did not match the target SD of % reduction (placebo achieved 27.9 vs 27.9; LDN achieved 25.36 vs 24; omega_p=2.217, omega_e=0.009; at_bound=TRUE)
+  H1: omega calibration did not match the target SD of % reduction (placebo achieved 27.9 vs 27.9; LDN achieved 25.69 vs 24; omega_p=2.202, omega_e=0.009; at_bound=TRUE)
 2: In calibrate_omegas(fits[[h]], arms, cache, sd_res = sd_res, bounds = bounds) :
   H2: omega calibration did not match the target SD of % reduction (placebo achieved 27.9 vs 27.9; LDN achieved 29.09 vs 24; omega_p=1.986, omega_e=0.448; at_bound=FALSE)
 3: In calibrate_omegas(fits[[h]], arms, cache, sd_res = sd_res, bounds = bounds) :
   H3: omega calibration did not match the target SD of % reduction (placebo achieved 27.9 vs 27.9; LDN achieved 26.4 vs 24; omega_p=2.189, omega_e=0.014; at_bound=FALSE)
   hypothesis  omega_p     omega_e sd_res achieved_sd_pbo target_sd_pbo
 1         H0 1.983249 0.000000000   0.48        27.89997          27.9
-2         H1 2.217245 0.008595456   0.48        27.90000          27.9
+2         H1 2.201665 0.008937603   0.48        27.89999          27.9
 3         H2 1.986156 0.447687489   0.48        27.89997          27.9
 4         H3 2.188928 0.014367992   0.48        27.89999          27.9
   achieved_sd_ldn target_sd_ldn at_bound
 1              NA            NA    FALSE
-2        25.36231            24     TRUE
+2        25.68547            24     TRUE
 3        29.08747            24    FALSE
 4        26.40158            24    FALSE
                                            scale_used
@@ -36,10 +36,10 @@ Warning messages:
 3 truncated normal on the trial's bounds, parent moment-matched to the reported (enrolled) mean and SD (review I3; R2 fix round 1): parent moment-matched to the reported (enrolled) mean and SD
 4 truncated normal on the trial's bounds, parent moment-matched to the reported (enrolled) mean and SD (review I3; R2 fix round 1): parent moment-matched to the reported (enrolled) mean and SD
   pain_end_clip_low_pbo pain_end_clip_high_pbo pain_end_clip_low_ldn
-1               0.00675                      0               0.01200
-2               0.00675                      0               0.01725
-3               0.00675                      0               0.01400
-4               0.00675                      0               0.01600
+1               0.00675                      0                 0.012
+2               0.00675                      0                 0.017
+3               0.00675                      0                 0.014
+4               0.00675                      0                 0.016
   pain_end_clip_high_ldn noise_sd_pbo
 1                      0     11.54003
 2                      0     11.54003
@@ -47,26 +47,26 @@ Warning messages:
 4                      0     11.54003
   hypothesis omega_p_primary omega_e_primary achieved_sd_pbo_primary
 1         H0           1.983        0.000000                    27.9
-2         H1           2.217        0.008595                    27.9
+2         H1           2.202        0.008938                    27.9
 3         H2           1.986        0.447687                    27.9
 4         H3           2.189        0.014368                    27.9
   target_sd_pbo_primary achieved_sd_ldn_primary target_sd_ldn_primary
 1                  27.9                      NA                    NA
-2                  27.9                   25.36                    24
+2                  27.9                   25.69                    24
 3                  27.9                   29.09                    24
 4                  27.9                   26.40                    24
   at_bound_primary omega_p_sens omega_e_sens achieved_sd_pbo_sens
 1            FALSE       0.6298    0.000e+00                 14.6
-2             TRUE       0.7707    7.575e-05                 14.6
+2             TRUE       0.7610    7.575e-05                 14.6
 3            FALSE       0.6311    7.575e-05                 14.6
 4            FALSE       0.7527    7.575e-05                 14.6
   target_sd_pbo_sens achieved_sd_ldn_sens target_sd_ldn_sens at_bound_sens
 1               14.6                   NA                 NA         FALSE
-2               14.6                14.20               12.5          TRUE
+2               14.6                14.27               12.5          TRUE
 3               14.6                15.07               12.5          TRUE
 4               14.6                14.44               12.5          TRUE
   omega_p_ratio_sens_over_primary omega_e_ratio_sens_over_primary
 1                          0.3175                             NaN
-2                          0.3476                       0.0088130
+2                          0.3456                       0.0084756
 3                          0.3177                       0.0001692
 4                          0.3439                       0.0052723

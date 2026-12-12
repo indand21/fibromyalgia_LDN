@@ -1,0 +1,45 @@
+{
+  "title": "Quantitative systems pharmacology analysis of low-dose naltrexone in fibromyalgia: code, curated data and results",
+  "version": "2.0.0",
+  "upload_type": "software",
+  "access_right": "open",
+  "license": "MIT",
+  "description": "<p>A hypothesis-testing quantitative systems pharmacology (QSP) model of low-dose naltrexone (LDN) in fibromyalgia, written in R. Naltrexone and 6-beta-naltrexol pharmacokinetics, fitted to published summary statistics, drive brain mu-opioid receptor occupancy that is calibrated on human PET data and run across structural scenarios (pharmacokinetic structure by the brain access of 6-beta-naltrexol). Four mechanistic efficacy hypotheses are fitted to the early trials and scored on held-out randomized trials under a hash-based freeze manifest.</p><p>The record holds the code, the curated data with per-value provenance (source, location and verification status of every value), the results and figures of the full run, the archived analyses the paper cites, and the prospective predictions for two registered, ongoing trials (ACTRN12623000172606 and NCT07285473). README.md explains how to install, run and check the analysis and maps every output to the paper.</p><p>Licenses: the code (R/, scripts/, tests/) is under the MIT License (LICENSE); the curated data, outputs and documentation are under CC BY 4.0 (LICENSE-data).</p>",
+  "notes": "Data, outputs and documentation: Creative Commons Attribution 4.0 International (CC BY 4.0), see LICENSE-data. R 4.5.1; the package versions of the run are in output/results/package_versions.csv and output/results/sessionInfo.txt.",
+  "keywords": [
+    "quantitative systems pharmacology",
+    "low-dose naltrexone",
+    "fibromyalgia",
+    "mu-opioid receptor occupancy",
+    "6-beta-naltrexol",
+    "held-out validation",
+    "prospective prediction",
+    "R"
+  ],
+  "creators": [
+    {
+      "name": "Sarkar, Subham",
+      "affiliation": "Department of Pharmacology, All India Institute of Medical Sciences (AIIMS) Bhubaneswar, India",
+      "orcid": "0009-0008-3198-0159"
+    },
+    {
+      "name": "Anil, Abhishek",
+      "affiliation": "Department of Pharmacology, All India Institute of Medical Sciences (AIIMS) Bhubaneswar, India",
+      "orcid": "0000-0001-7289-2325"
+    },
+    {
+      "name": "A S, Archana",
+      "affiliation": "Department of Pharmacology, All India Institute of Medical Sciences (AIIMS) Bhubaneswar, India",
+      "orcid": "0009-0007-5749-5939"
+    },
+    {
+      "name": "Hota, Debasish",
+      "affiliation": "Department of Pharmacology, All India Institute of Medical Sciences (AIIMS) Bhubaneswar, India"
+    },
+    {
+      "name": "Srinivasan, Anand",
+      "affiliation": "Department of Pharmacology, All India Institute of Medical Sciences (AIIMS) Bhubaneswar, India",
+      "orcid": "0000-0002-0663-0922"
+    }
+  ]
+}

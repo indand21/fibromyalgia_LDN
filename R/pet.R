@@ -9,18 +9,34 @@
 # same as simulating each row on its own (tested), it is only faster, which matters inside the stage-J optimiser.
 PET_NORM_REF <- "normalised to 1 h scan"
 PET_DEFAULT_N_DOSES <- c(single = 1, daily = 7)
-predict_pet <- function(bp, rows, pk_par) {
-  out <- rep(NA_real_, nrow(rows))
-  ref <- if (is.null(rows$reference)) rep("absolute", nrow(rows)) else rows$reference
+# The row groups predict_pet() simulates once: the dose count of each row and the group key (dose, regimen, dose count).
+pet_row_groups <- function(rows) {
   nd <- if (is.null(rows$n_doses)) unname(PET_DEFAULT_N_DOSES[rows$regimen]) else as.integer(rows$n_doses)
   if (anyNA(nd)) stop("predict_pet: cannot determine the number of doses (regimen must be ",
                       paste(names(PET_DEFAULT_N_DOSES), collapse = "/"), " or n_doses given)")
-  key <- paste(rows$dose_mg, rows$regimen, nd, sep = "|")
+  list(nd = nd, key = paste(rows$dose_mg, rows$regimen, nd, sep = "|"))
+}
+# One PK solve of a group of rows, to the latest time the group needs.
+pet_group_pk <- function(rows, idx, n, pk_par) {
+  t_obs <- 24 * (n - 1) + rows$time_h[idx]
+  t_ref <- 24 * (n - 1) + 1
+  simulate_pk(rows$dose_mg[idx[1]], seq(0, max(t_obs, t_ref) + 1, 0.25), pk_par, 24, n)
+}
+# The PK solves of predict_pet() for `rows`, named by group key. The PK does not depend on the binding parameters, so a caller
+# that predicts the same rows for many binding parameter sets (Laplace draws) solves them once and passes them as `pk_sims`.
+pet_pk_sims <- function(rows, pk_par) {
+  g <- pet_row_groups(rows)
+  stats::setNames(lapply(unique(g$key), function(k) { idx <- which(g$key == k); pet_group_pk(rows, idx, g$nd[idx[1]], pk_par) }), unique(g$key))
+}
+predict_pet <- function(bp, rows, pk_par, pk_sims = NULL) {
+  out <- rep(NA_real_, nrow(rows))
+  ref <- if (is.null(rows$reference)) rep("absolute", nrow(rows)) else rows$reference
+  g <- pet_row_groups(rows); nd <- g$nd; key <- g$key
   for (k in unique(key)) {
     idx <- which(key == k); r <- rows[idx[1], ]; n <- nd[idx[1]]
     t_obs <- 24 * (n - 1) + rows$time_h[idx]
     t_ref <- 24 * (n - 1) + 1
-    s <- simulate_pk(r$dose_mg, seq(0, max(t_obs, t_ref) + 1, 0.25), pk_par, 24, n)
+    s <- if (!is.null(pk_sims) && !is.null(pk_sims[[k]])) pk_sims[[k]] else pet_group_pk(rows, idx, n, pk_par)
     o <- simulate_occupancy(s, bp)
     ro_t <- stats::approx(o$time, o$RO, t_obs)$y
     ro_ref <- stats::approx(o$time, o$RO, t_ref)$y

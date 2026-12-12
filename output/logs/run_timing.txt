@@ -1,25 +1,89 @@
 pass	step	seconds	status	note	finished_at
-primary	01_fit_pk.R	4732.6	ok		2026-10-08T16:57:35
-primary	02_binding_bottomup.R	14.7	ok		2026-10-08T16:57:50
-primary	03_test_pet.R	2780.1	ok		2026-10-08T17:44:10
-primary	04_fit_hypotheses.R	723.3	ok		2026-10-08T17:56:13
-primary	05_calibrate_variability.R	3.8	ok		2026-10-08T17:56:17
-primary	05b_younger_floor_study.R	29.3	ok		2026-10-08T17:56:46
-primary	06_test_trials.R	83.4	ok		2026-10-08T17:58:10
-primary	07_virtual_trials.R	3220.7	ok		2026-10-08T18:51:50
-primary	08_test_cytokines.R	7.1	ok		2026-10-08T18:51:57
-primary	09_sobol.R	556.7	ok		2026-10-08T19:01:14
-primary	10_figures.R	46.7	ok		2026-10-08T19:02:01
-primary	11_tables.R	0.8	ok		2026-10-08T19:02:02
-sensitivity_A2	04_fit_hypotheses.R	957.7	ok		2026-10-08T19:18:04
-sensitivity_A2	05_calibrate_variability.R	3.9	ok		2026-10-08T19:18:08
-sensitivity_A2	06_test_trials.R	88.3	ok		2026-10-08T19:19:36
-sensitivity_A2	07_virtual_trials.R	1453.2	ok	V5_SCRIPT07_MODE=summary	2026-10-08T19:43:49
-sensitivity_A2	08_test_cytokines.R	5.6	ok		2026-10-08T19:43:55
-sensitivity_A	04_fit_hypotheses.R	780	ok		2026-10-08T19:57:02
-sensitivity_A	05_calibrate_variability.R	3.8	ok		2026-10-08T19:57:06
-sensitivity_A	06_test_trials.R	88	ok		2026-10-08T19:58:34
-sensitivity_A	07_virtual_trials.R	1444.5	ok	V5_SCRIPT07_MODE=summary	2026-10-08T20:22:39
-sensitivity_A	08_test_cytokines.R	5.5	ok		2026-10-08T20:22:44
-summary	sensitivity_summary.csv	0.2	ok		2026-10-08T20:22:48
-total	run_all.R	17045.6	ok		2026-10-08T20:22:48
+primary	01_fit_pk.R	8001.8	ok		2026-12-10T12:47:34
+primary	02_binding_bottomup.R	18.7	ok		2026-12-10T12:47:53
+primary	03_test_pet.R	6773	ok		2026-12-10T14:40:46
+primary	03b_scenarios.R	5674.4	ok		2026-12-10T16:15:20
+primary	04_fit_hypotheses.R	805.1	ok		2026-12-10T16:28:45
+primary	05_calibrate_variability.R	3.2	ok		2026-12-10T16:28:49
+primary	05b_younger_floor_study.R	27.2	ok		2026-12-10T16:29:16
+primary	06_test_trials.R	96.2	ok		2026-12-10T16:30:52
+primary	06b_test_extended.R	86.9	ok		2026-12-10T16:32:19
+primary	07_virtual_trials.R	3077.3	ok		2026-12-10T17:23:36
+primary	08_test_cytokines.R	6.1	ok		2026-12-10T17:23:42
+primary	09_sobol.R	403.3	ok		2026-12-10T17:30:26
+sensitivity_A2	04_fit_hypotheses.R	828.4	ok		2026-12-10T17:44:19
+sensitivity_A2	05_calibrate_variability.R	3.2	ok		2026-12-10T17:44:23
+sensitivity_A2	06_test_trials.R	93.1	ok		2026-12-10T17:45:56
+sensitivity_A2	07_virtual_trials.R	1300.9	ok	V5_SCRIPT07_MODE=summary	2026-12-10T18:07:37
+sensitivity_A2	08_test_cytokines.R	5.9	ok		2026-12-10T18:07:43
+sensitivity_A	04_fit_hypotheses.R	830.4	ok		2026-12-10T18:21:41
+sensitivity_A	05_calibrate_variability.R	3.3	ok		2026-12-10T18:21:44
+sensitivity_A	06_test_trials.R	93.3	ok		2026-12-10T18:23:18
+sensitivity_A	07_virtual_trials.R	1299.2	ok	V5_SCRIPT07_MODE=summary	2026-12-10T18:44:57
+sensitivity_A	08_test_cytokines.R	6.1	ok		2026-12-10T18:45:03
+scenario_linear_k0.1	04_fit_hypotheses.R	836.2	ok		2026-12-10T18:59:07
+scenario_linear_k0.1	05_calibrate_variability.R	3.2	ok		2026-12-10T18:59:11
+scenario_linear_k0.1	06_test_trials.R	125.1	ok		2026-12-10T19:01:16
+scenario_linear_k0.1	06b_test_extended.R	106.9	ok		2026-12-10T19:03:03
+scenario_linear_k0.1	07_virtual_trials.R	1464.4	ok	V5_SCRIPT07_MODE=summary	2026-12-10T19:27:27
+scenario_linear_k0.1	08_test_cytokines.R	6.6	ok		2026-12-10T19:27:34
+scenario_fpdose_k1	04_fit_hypotheses.R	940.6	ok		2026-12-10T19:43:23
+scenario_fpdose_k1	05_calibrate_variability.R	3.7	ok		2026-12-10T19:43:27
+scenario_fpdose_k1	06_test_trials.R	106.8	ok		2026-12-10T19:45:14
+scenario_fpdose_k1	06b_test_extended.R	99.9	ok		2026-12-10T19:46:54
+scenario_fpdose_k0.3	04_fit_hypotheses.R	1659.6	FAILED		2026-12-10T20:14:43
+resume	resume_r5.R	0	ok	resumed after scenario_fpdose_k0.3 04 FAILED (gate; ruling R29); code at 1d69170	2026-12-10T20:26:47
+scenario_fpdose_k0.3	04_fit_hypotheses.R	2162.3	ok		2026-12-10T21:02:55
+scenario_fpdose_k0.3	05_calibrate_variability.R	4.3	ok		2026-12-10T21:03:00
+scenario_fpdose_k0.3	06_test_trials.R	128.4	ok		2026-12-10T21:05:08
+scenario_fpdose_k0.3	06b_test_extended.R	116.7	ok		2026-12-10T21:07:05
+scenario_fpdose_k0.03	04_fit_hypotheses.R	1131.6	ok		2026-12-10T21:26:07
+scenario_fpdose_k0.03	05_calibrate_variability.R	4.2	ok		2026-12-10T21:26:11
+scenario_fpdose_k0.03	06_test_trials.R	114.2	ok		2026-12-10T21:28:05
+scenario_fpdose_k0.03	06b_test_extended.R	120	ok		2026-12-10T21:30:05
+scenario_fpdose_k0	04_fit_hypotheses.R	1117.5	ok		2026-12-10T21:48:55
+scenario_fpdose_k0	05_calibrate_variability.R	4	ok		2026-12-10T21:48:59
+scenario_fpdose_k0	06_test_trials.R	126.2	ok		2026-12-10T21:51:05
+scenario_fpdose_k0	06b_test_extended.R	141.6	ok		2026-12-10T21:53:26
+scenario_linear_k1	04_fit_hypotheses.R	1390.1	ok		2026-12-10T22:16:49
+scenario_linear_k1	05_calibrate_variability.R	5	ok		2026-12-10T22:16:54
+scenario_linear_k1	06_test_trials.R	141.4	ok		2026-12-10T22:19:15
+scenario_linear_k1	06b_test_extended.R	142.8	ok		2026-12-10T22:21:38
+scenario_linear_k0.3	04_fit_hypotheses.R	1128.6	ok		2026-12-10T22:40:37
+scenario_linear_k0.3	05_calibrate_variability.R	4.4	ok		2026-12-10T22:40:42
+scenario_linear_k0.3	06_test_trials.R	108.4	ok		2026-12-10T22:42:30
+scenario_linear_k0.3	06b_test_extended.R	91.7	ok		2026-12-10T22:44:02
+scenario_linear_k0.03	04_fit_hypotheses.R	875.7	ok		2026-12-10T22:58:46
+scenario_linear_k0.03	05_calibrate_variability.R	3.5	ok		2026-12-10T22:58:50
+scenario_linear_k0.03	06_test_trials.R	93.6	ok		2026-12-10T23:00:23
+scenario_linear_k0.03	06b_test_extended.R	95.1	ok		2026-12-10T23:01:58
+scenario_linear_k0	04_fit_hypotheses.R	879.9	ok		2026-12-10T23:16:47
+scenario_linear_k0	05_calibrate_variability.R	3.3	ok		2026-12-10T23:16:50
+scenario_linear_k0	06_test_trials.R	91.8	ok		2026-12-10T23:18:22
+scenario_linear_k0	06b_test_extended.R	89	ok		2026-12-10T23:19:51
+training_crossover	04_fit_hypotheses.R	1888.1	ok	V5_TRAINING_MODEL=crossover	2026-12-10T23:51:28
+training_crossover	05_calibrate_variability.R	3.3	ok	V5_TRAINING_MODEL=crossover	2026-12-10T23:51:31
+training_crossover	06_test_trials.R	96.9	ok	V5_TRAINING_MODEL=crossover	2026-12-10T23:53:08
+training_crossover	06b_test_extended.R	92.5	ok	V5_TRAINING_MODEL=crossover	2026-12-10T23:54:40
+summary	sensitivity_summary.csv	0.2	ok		2026-12-10T23:54:45
+summary	scenario_summary.csv	0.1	ok		2026-12-10T23:54:45
+report	13_evidence_and_design.R	812.6	ok		2026-12-11T00:08:17
+report	14_pet_design_washout.R	4849.3	ok		2026-12-11T01:29:07
+report	15_prior_sensitivity.R	87.3	ok		2026-12-11T01:30:34
+report	16_prospective_predictions.R	93.6	ok		2026-12-11T01:32:08
+report	10_figures.R	86.7	ok		2026-12-11T01:33:34
+report	11_tables.R	1.5	ok		2026-12-11T01:33:36
+report	12_derived_quantities.R	10.5	ok		2026-12-11T01:33:46
+session	99_session_info.R	6.5	ok		2026-12-11T01:33:53
+total	resume_r5.R	18425.9	ok	resumed segment only; the first segment ran 2026-12-10 10:34-20:14	2026-12-11T01:33:53
+fix1	task16_fix1	0	ok	Task 16 fix round 1 (rulings R30, R31) at cfe466f: 03 text outputs from a scratch rerun; summary, READMEs, reports 13 10 11 12	2026-12-11T05:24:29
+fix1	sensitivity_summary.csv	0.2	ok		2026-12-11T05:24:29
+fix1	13_evidence_and_design.R	834.8	ok		2026-12-11T05:38:24
+fix1	10_figures.R	62.9	ok		2026-12-11T05:39:27
+fix1	11_tables.R	1.2	ok		2026-12-11T05:39:29
+fix1	12_derived_quantities.R	7.3	ok		2026-12-11T05:39:36
+total	task16_fix1	906.7	ok		2026-12-11T05:39:36
+fix1	task16_fix1b	0	ok	Task 16 fix round 1b (review m4) at c22397b: script 10 rerun for the fig1 fork	2026-12-11T05:47:24
+fix1	10_figures.R	61.6	ok		2026-12-11T05:48:26
+artwork	task17d_artwork	0	ok	Task 17d artwork format at 9828e23: script 10 rerun (vector PDF, lowercase panel letters)	2026-12-11T11:23:03
+artwork	10_figures.R	86	ok		2026-12-11T11:24:29

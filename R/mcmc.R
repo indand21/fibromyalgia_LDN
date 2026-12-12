@@ -52,3 +52,51 @@ run_chains <- function(logpost, init, n_chains = 4, n_iter = 20000, n_burn = 100
   combine_chains(map_chains(seq_len(n_chains),
                             function(k) run_chain(logpost, init, n_iter, n_burn, seed, k, jitter)))
 }
+
+# ---- The convergence gate of script 04, and its chain-extension rule (R5 run, ruling R29) ----
+# A posterior summary row (posterior::summarise_draws: rhat, ess_bulk) fails the gate when rhat > 1.05, ess_bulk < 400 or
+# either is NA. Script 04 freezes nothing unless every row of every hypothesis passes.
+MCMC_GATE_MAX_RHAT <- 1.05
+MCMC_GATE_MIN_ESS <- 400
+mcmc_gate_fails <- function(summary)
+  is.na(summary$rhat) | is.na(summary$ess_bulk) | summary$rhat > MCMC_GATE_MAX_RHAT | summary$ess_bulk < MCMC_GATE_MIN_ESS
+
+# Extension rule: a hypothesis whose chains fail the gate has ALL its chains re-run at factor x n_iter (burn-in factor x
+# n_burn, so half the chain is still discarded), with the same per-chain seeds, so the longer chain repeats the original
+# trajectory and continues it. Factors are of the ORIGINAL length and are tried in turn until the hypothesis passes. The
+# adaptive Metropolis sampler can stall for thousands of iterations where the placebo heterogeneity tau approaches 0 (a
+# funnel), which is what a longer chain averages out. Hypotheses that pass are never re-run, so a fit that passes first
+# time is exactly the fit without this rule.
+MCMC_EXTEND_FACTORS <- c(2, 4)
+
+# min / max over the finite values: an NA ess_bulk or rhat is what makes a row fail the gate, so the record's summaries of
+# the failing rows must not turn NA because of it (NA only when no failing row has a value).
+na_min <- function(x) if (any(!is.na(x))) min(x, na.rm = TRUE) else NA_real_
+na_max <- function(x) if (any(!is.na(x))) max(x, na.rm = TRUE) else NA_real_
+
+# chains: the per-chain results (run_chain()) in the row order of `tasks` (columns h and k, one row per chain);
+# run_tasks(task_list) runs a list of tasks (list(h, k, n_iter, n_burn)) and returns their chains in that order.
+# Returns list(chains, record): record is NULL when nothing was re-run, else one row per hypothesis and factor tried.
+extend_failing_chains <- function(chains, tasks, run_tasks, n_iter, n_burn, factors = MCMC_EXTEND_FACTORS) {
+  if (length(chains) != nrow(tasks)) stop("extend_failing_chains: one chain per task row is needed", call. = FALSE)
+  failing <- function(h) { s <- combine_chains(chains[tasks$h == h])$summary; s[mcmc_gate_fails(s), , drop = FALSE] }
+  rows <- list()
+  for (fct in factors) {
+    bad <- Filter(function(h) nrow(failing(h)) > 0, unique(tasks$h))
+    if (!length(bad)) break
+    before <- lapply(stats::setNames(bad, bad), failing)
+    idx <- which(tasks$h %in% bad)
+    tl <- lapply(idx, function(i) list(h = tasks$h[i], k = tasks$k[i], n_iter = n_iter * fct, n_burn = n_burn * fct))
+    t0 <- Sys.time()
+    new <- run_tasks(tl)
+    if (length(new) != length(idx)) stop("extend_failing_chains: run_tasks returned ", length(new), " chains for ", length(idx), " tasks", call. = FALSE)
+    chains[idx] <- new
+    mins <- as.numeric(difftime(Sys.time(), t0, units = "mins"))
+    rows[[length(rows) + 1L]] <- do.call(rbind, lapply(bad, function(h) data.frame(
+      hypothesis = h, factor = fct, n_iter = n_iter * fct, n_burn = n_burn * fct,
+      failing_before = paste(before[[h]]$variable, collapse = "; "),
+      min_ess_bulk_before = na_min(before[[h]]$ess_bulk), max_rhat_before = na_max(before[[h]]$rhat),
+      passes_after = nrow(failing(h)) == 0, minutes = mins, stringsAsFactors = FALSE)))
+  }
+  list(chains = chains, record = if (length(rows)) do.call(rbind, rows) else NULL)
+}

@@ -1,0 +1,14 @@
+INNOVA change rows re-derived from innova_nrs_levels.csv: 6 rows agree within rounding
+  hypothesis elpd_primary mcse_elpd_primary
+1         H0   -0.6694209       0.001455981
+2         H1   -3.4105645       0.088053824
+3         H2   -0.6678648       0.001465818
+4         H3   -3.2786756       0.084196171
+  elpd_all_days_secondary_nonindependent elpd_sensitivity_adjusted_innova
+1                             -0.9183375                        -1.110685
+2                             -7.3099126                        -4.111494
+3                             -0.9165374                        -1.108479
+4                             -6.4017442                        -3.957512
+INNOVA diff_nrs days scored per hypothesis:
+          H0           H1           H2           H3 
+"90,180,365" "90,180,365" "90,180,365" "90,180,365" 

@@ -347,6 +347,23 @@ test_that("pk_write_outputs writes every PK output from one fit and pk_output_ch
   unlink(d, recursive = TRUE)
 })
 
+test_that("pk_write_outputs honours a suffix (R5 D3: the linear fit is a first-class output)", {
+  obs <- data.frame(study = "S", dose_mg = c(4.5, 100), regimen = "single", analyte = "NTX", stat = "Cmax", unit = "ng/mL",
+                    mean = c(1, 40), sd = c(0.5, 20), stringsAsFactors = FALSE)
+  st <- modifyList(pk_default(), list(fp = 0.95, Q = 1e-6))
+  fit <- fit_pk(obs, st, pars = c("CL", "V1"))
+  fit$structure <- "one-compartment"; fit$dose_model <- "linear"; fit$fixed <- "fp"
+  d <- tempfile("pksuf"); dir.create(d)
+  pk_write_outputs(fit, obs, d, notes = "n", suffix = "_linear")
+  expect_true(all(file.exists(file.path(d, c("pk_fit_linear.rds", "pk_fit_table_linear.csv", "pk_fit_vs_obs_linear.csv",
+                                             "pk_hessian_linear.csv", "pk_fit_notes_linear.txt")))))
+  expect_false(any(file.exists(file.path(d, c("pk_fit.rds", "pk_fit_table.csv", "pk_fit_vs_obs.csv", "pk_hessian.csv", "pk_fit_notes.txt")))))
+  expect_equal(readRDS(file.path(d, "pk_fit_linear.rds"))$par$CL, fit$par$CL)
+  pk_write_outputs(fit, obs, d)                      # default suffix "" keeps the old names
+  expect_true(file.exists(file.path(d, "pk_fit.rds")) && file.exists(file.path(d, "pk_fit_table.csv")))
+  unlink(d, recursive = TRUE)
+})
+
 # ---- R4 fix round 1 (review C1): sensitivity rows are selected by a stable key, never by label text ----
 test_that("scripts 10 and 11 select PK sensitivity rows by the key column that script 03 writes, never by label text", {
   s01 <- paste(readLines(file.path("..", "..", "scripts", "01_fit_pk.R")), collapse = "\n")

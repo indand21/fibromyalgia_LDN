@@ -4,6 +4,9 @@
 # (0 when none applies), curated with sources in data/params/baseline_bounds.csv (R2 fix round 1).
 NRS_MAX <- 10
 DEFAULT_BASE_BOUNDS <- c(0, NRS_MAX)
+# The model's assumed baseline SD (0-10 NRS) where a trial reports no usable patient-level baseline SD: Younger 2013 in
+# calibrate_omegas() (script 05) and the Bested 2023 simulation of script 06b (ruling R16a).
+ASSUMED_BASELINE_SD <- 1.5
 
 read_baseline_bounds <- function(file = file.path(v5_root(), "data", "params", "baseline_bounds.csv")) {
   b <- read_dataset(file)
@@ -33,6 +36,21 @@ baseline_parent <- function(mean, sd, bounds) {
   .trunc_parent_memo[[key]]
 }
 
+# One draw of the persistent subject-level quantities (RNG order: placebo ceiling, Emax, baseline). Shared by
+# simulate_individuals() and simulate_crossover() (R5 D9) so both sample subjects identically.
+# Baselines are TRUNCATED to the trial's bounds, never censored onto them (review I3: censoring put 23.7% of
+# baselines at exactly 4.0). The reported moments describe the ENROLLED population, which has already passed
+# the screen, so the parent normal is moment-matched to make the TRUNCATED distribution reproduce them (R2 fix
+# round 1); truncating N(reported) instead applied the screen twice (Younger 5.08/1.50 -> 5.68/1.10).
+draw_individual_effects <- function(th, pmax_trial, n, omega_p, omega_e, base_mean, base_sd, base_bounds) {
+  pmax_i <- inv_logit(logit(pmax_trial) + stats::rnorm(n, 0, omega_p))
+  emax <- if (is.null(th$Emax)) 0 else th$Emax
+  emax_i <- if (emax > 0) inv_logit(logit(emax) + stats::rnorm(n, 0, omega_e)) else rep(0, n)
+  bp <- baseline_parent(base_mean, base_sd, base_bounds)
+  pain0 <- rtnorm_trunc(n, bp$mu, bp$sigma, base_bounds[1], base_bounds[2])
+  list(pmax_i = pmax_i, emax_i = emax_i, pain0 = pain0, baseline_parent = bp)
+}
+
 # Simulate n individuals in one arm. pmax_trial may be a scalar or a length-n vector (one placebo ceiling per subject).
 # arm_shift (scalar or length n) is the model-structure residual added to relative pain before scaling by pain0.
 # It is supplied by the caller and is a TRIAL-level term (review I7): virtual_trials() passes the SAME value to
@@ -40,19 +58,12 @@ baseline_parent <- function(mean, sd, bounds) {
 # base_mean/base_sd are the trial's REPORTED baseline moments and base_bounds its enrolment bounds.
 simulate_individuals <- function(hyp, th, schedule, day, cache, pmax_trial, n, omega_p, omega_e,
                                  base_mean, base_sd, sd_res, seed = NULL, arm_shift = 0,
-                                 base_bounds = DEFAULT_BASE_BOUNDS) {
+                                 base_bounds = DEFAULT_BASE_BOUNDS, prof_by_day = NULL) {
   if (!is.null(seed)) set.seed(seed)
   stopifnot(length(pmax_trial) %in% c(1, n), length(arm_shift) %in% c(1, n), length(base_bounds) == 2)
-  pmax_i <- inv_logit(logit(pmax_trial) + stats::rnorm(n, 0, omega_p))
-  emax <- if (is.null(th$Emax)) 0 else th$Emax
-  emax_i <- if (emax > 0) inv_logit(logit(emax) + stats::rnorm(n, 0, omega_e)) else rep(0, n)
-  rel <- simulate_arm_vec(hyp, th, schedule, day, cache, pmax_i, emax_i)[day + 1, ]
-  # Baselines are TRUNCATED to the trial's bounds, never censored onto them (review I3: censoring put 23.7% of
-  # baselines at exactly 4.0). The reported moments describe the ENROLLED population, which has already passed
-  # the screen, so the parent normal is moment-matched to make the TRUNCATED distribution reproduce them (R2 fix
-  # round 1); truncating N(reported) instead applied the screen twice (Younger 5.08/1.50 -> 5.68/1.10).
-  bp <- baseline_parent(base_mean, base_sd, base_bounds)
-  pain0 <- rtnorm_trunc(n, bp$mu, bp$sigma, base_bounds[1], base_bounds[2])
+  ind <- draw_individual_effects(th, pmax_trial, n, omega_p, omega_e, base_mean, base_sd, base_bounds)
+  pmax_i <- ind$pmax_i; emax_i <- ind$emax_i; pain0 <- ind$pain0; bp <- ind$baseline_parent
+  rel <- simulate_arm_vec(hyp, th, schedule, day, cache, pmax_i, emax_i, prof_by_day)[day + 1, ]
   # The endpoint clip is PHYSICAL (the NRS cannot leave [0, 10]), so it stays, but it is reported rather than
   # silent: attr(, "pain_end_clip") gives the fraction of subjects it binds for at each end.
   e <- stats::rnorm(n, 0, sd_res)                   # measurement noise (same draw order as before)
@@ -96,9 +107,9 @@ calibrate_omegas <- function(fit, arms, cache, sd_res = 0.8, n = 4000, trial_pat
     arm }
   scale_used <- paste0("pbo:", scale_of(pbo), if (!is.null(ldn)) paste0("; ldn:", scale_of(ldn)), " (0-100 baseline divided by 10)")
   pbo <- rescale(pbo); if (!is.null(ldn)) ldn <- rescale(ldn)
-  # baseline SD: from the arm's baseline_sd when present and finite, else an assumed 1.5
-  bsd <- function(arm) if ("baseline_sd" %in% names(arm) && is.finite(arm$baseline_sd)) arm$baseline_sd else 1.5
-  src <- function(arm) if ("baseline_sd" %in% names(arm) && is.finite(arm$baseline_sd)) "data" else "assumed 1.5"
+  # baseline SD: from the arm's baseline_sd when present and finite, else the assumed ASSUMED_BASELINE_SD (1.5)
+  bsd <- function(arm) if ("baseline_sd" %in% names(arm) && is.finite(arm$baseline_sd)) arm$baseline_sd else ASSUMED_BASELINE_SD
+  src <- function(arm) if ("baseline_sd" %in% names(arm) && is.finite(arm$baseline_sd)) "data" else sprintf("assumed %g", ASSUMED_BASELINE_SD)
   med <- apply(fit$draws, 2, stats::median); th <- theta_from(med, fit$hyp, fit$fixed)
   eta <- paste0("eta_", pbo$trial)
   if (!eta %in% names(med)) stop("posterior has no ", eta)

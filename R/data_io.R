@@ -8,8 +8,10 @@ read_dataset <- function(file) {
   if (any(grepl("^\\s*literature\\s*$", d$source, ignore.case = TRUE)))
     stop(basename(file), ": 'Literature' is not a source; cite the reference")
   # `digitised` (R4 fix round 1): the value was read off a published figure (method in `location`)
-  if (!all(d$verified %in% c("yes", "secondary", "no", "digitised")))
-    stop(basename(file), ": verified must be yes/secondary/no/digitised")
+  # `assumption` (R5): a modeling choice with no source value to verify (the rationale is in the row)
+  # `abstract` (R5): read in an abstract-only source (no full text exists or could be obtained)
+  if (!all(d$verified %in% c("yes", "secondary", "no", "digitised", "assumption", "abstract")))
+    stop(basename(file), ": verified must be yes/secondary/no/digitised/assumption/abstract")
   d
 }
 

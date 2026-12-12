@@ -29,7 +29,8 @@ exposure_profile <- function(dose_mg, pkp, bp, tau = 24, n_doses = 14, step = 0.
                              ss_tol = EXPOSURE_SS_TOL) {
   hours <- seq(0, tau, by = step)
   if (dose_mg == 0)
-    return(structure(data.frame(hour = hours, Cu_NTX = 0, Cu_BN = 0, RO = 0), n_doses = 0L, ss_gap = 0))
+    return(structure(data.frame(hour = hours, Cu_NTX = 0, Cu_BN = 0, RO = 0, RO_NTX = 0, RO_BN = 0),
+                     n_doses = 0L, ss_gap = 0))
   n_doses <- max(as.integer(n_doses), 4L)
   repeat {
     pk <- simulate_pk(dose_mg, seq(0, tau * n_doses, by = step), pkp, tau, n_doses)
@@ -47,7 +48,7 @@ exposure_profile <- function(dose_mg, pkp, bp, tau = 24, n_doses = 14, step = 0.
             " mg; extrapolated remaining gap ", signif(gap, 3), ")")
   last <- pk$time >= tau * (n_doses - 1) & pk$time <= tau * n_doses
   structure(data.frame(hour = pk$time[last] - tau * (n_doses - 1), Cu_NTX = pk$Cu_NTX[last], Cu_BN = pk$Cu_BN[last],
-                       RO = occ$RO[last]),
+                       RO = occ$RO[last], RO_NTX = occ$R_NTX[last], RO_BN = occ$R_BN[last]),
             n_doses = as.integer(n_doses), ss_gap = as.numeric(gap))
 }
 
@@ -65,10 +66,15 @@ profile_means <- function(prof, gamma, IC50_TLR4, Kd_OGFr) {
        ogfr = mean(prof$Cu_NTX[w] / (Kd_OGFr + prof$Cu_NTX[w])))
 }
 
-# Steady-state occupancy summary (mean, peak, trough over one dosing interval) per cached dose.
+# Steady-state occupancy summary (mean, peak, trough over one dosing interval) per cached dose, with the peak-to-trough
+# swing and the 6-beta-naltrexol share of mean occupancy (NA at zero occupancy, or for a cache without the RO_BN column).
 steady_state_occupancy <- function(cache)
-  do.call(rbind, lapply(names(cache), function(d) data.frame(dose_mg = as.numeric(d),
-    mean_RO = mean(cache[[d]]$RO), peak_RO = max(cache[[d]]$RO), trough_RO = min(cache[[d]]$RO))))
+  do.call(rbind, lapply(names(cache), function(d) {
+    p <- cache[[d]]; m <- mean(p$RO)
+    data.frame(dose_mg = as.numeric(d), mean_RO = m, peak_RO = max(p$RO), trough_RO = min(p$RO),
+               swing = max(p$RO) - min(p$RO),
+               share_BN = if (m == 0 || is.null(p$RO_BN)) NA_real_ else mean(p$RO_BN) / m)
+  }))
 
 # Occupancy table for the ACTIVE binding stage (binding_stage.txt), always computed from that stage's exposure cache.
 # Never falls back to another stage: a missing stage file or cache is an error.

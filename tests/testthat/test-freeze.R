@@ -5,12 +5,12 @@ make_csv <- function(dir, name = "d.csv") {
 }
 
 test_that("read_test_data refuses before the stage is frozen", {
-  d <- tempfile(); dir.create(d); f <- make_csv(d); m <- file.path(d, "manifest.csv")
+  d <- tempfile(); dir.create(d); withr::local_options(v5.root = d); f <- make_csv(d); m <- file.path(d, "manifest.csv")
   expect_error(read_test_data(f, "A", manifest = m), "has not been frozen|No freeze manifest")
 })
 
 test_that("read_test_data works after freeze and refuses if a frozen file changes", {
-  d <- tempfile(); dir.create(d); f <- make_csv(d); train <- make_csv(d, "train.csv")
+  d <- tempfile(); dir.create(d); withr::local_options(v5.root = d); f <- make_csv(d); train <- make_csv(d, "train.csv")
   m <- file.path(d, "manifest.csv")
   freeze_stage("A", train, manifest = m)
   expect_equal(nrow(read_test_data(f, "A", manifest = m)), 1)
@@ -19,7 +19,7 @@ test_that("read_test_data works after freeze and refuses if a frozen file change
 })
 
 test_that("a stage cannot be frozen twice", {
-  d <- tempfile(); dir.create(d); train <- make_csv(d, "train.csv"); m <- file.path(d, "manifest.csv")
+  d <- tempfile(); dir.create(d); withr::local_options(v5.root = d); train <- make_csv(d, "train.csv"); m <- file.path(d, "manifest.csv")
   freeze_stage("A", train, manifest = m)
   expect_error(freeze_stage("A", train, manifest = m), "already frozen")
 })
@@ -69,7 +69,7 @@ test_that("scripts 06-11 touch data/test only through read_test_data, and script
 })
 
 test_that("read_test_data pins the test file hash on first read and refuses a changed file", {
-  d <- tempfile(); dir.create(d); f <- make_csv(d); train <- make_csv(d, "train.csv"); m <- file.path(d, "manifest.csv")
+  d <- tempfile(); dir.create(d); withr::local_options(v5.root = d); f <- make_csv(d); train <- make_csv(d, "train.csv"); m <- file.path(d, "manifest.csv")
   freeze_stage("A", train, manifest = m)
   expect_equal(nrow(read_test_data(f, "A", manifest = m)), 1)
   mm <- read.csv(m); t_rows <- mm[mm$stage == "T", ]
@@ -80,8 +80,23 @@ test_that("read_test_data pins the test file hash on first read and refuses a ch
   expect_error(read_test_data(f, "A", manifest = m), "Test data file changed")
 })
 
+test_that("test_pin_sha256 returns the stage-T pin of a test file (relative or legacy absolute row) and stops without one", {
+  d <- normalizePath(tempfile(), winslash = "/", mustWork = FALSE); dir.create(d); withr::local_options(v5.root = d)
+  f <- make_csv(d); train <- make_csv(d, "train.csv"); m <- file.path(d, "manifest.csv")
+  freeze_stage("A", train, manifest = m)
+  expect_error(test_pin_sha256(f, m), "0 stage-T pin")                  # not yet read through read_test_data()
+  read_test_data(f, "A", manifest = m)
+  expect_equal(test_pin_sha256(f, m), sha_file(f))
+  cat("changed\n", file = f, append = TRUE)
+  expect_false(identical(test_pin_sha256(f, m), sha_file(f)))          # the pin, never a re-read of the file
+  mm <- read.csv(m, stringsAsFactors = FALSE); mm$file[mm$stage == "T"] <- normalizePath(f, winslash = "/")
+  write.csv(mm, m, row.names = FALSE)
+  expect_equal(test_pin_sha256(f, m), mm$sha256[mm$stage == "T"])     # a legacy absolute row
+  expect_error(test_pin_sha256(f, file.path(d, "none.csv")), "no freeze manifest")
+})
+
 test_that("pinning a test file does not block later freezing of other stages", {
-  d <- tempfile(); dir.create(d); f <- make_csv(d); train <- make_csv(d, "train.csv"); t2 <- make_csv(d, "t2.csv")
+  d <- tempfile(); dir.create(d); withr::local_options(v5.root = d); f <- make_csv(d); train <- make_csv(d, "train.csv"); t2 <- make_csv(d, "t2.csv")
   m <- file.path(d, "manifest.csv")
   freeze_stage("A", train, manifest = m); read_test_data(f, "A", manifest = m)
   expect_silent(freeze_stage("B", t2, manifest = m))
@@ -142,4 +157,35 @@ test_that("the Younger floor study script exists, reads no test data and uses th
 test_that("the responder-scoring definition text in script 07 labels it exploratory", {
   s <- paste(readLines(file.path("..", "..", "scripts", "07_virtual_trials.R")), collapse = "\n")
   expect_true(grepl("EXPLORATORY (added after the held-out results were seen", s, fixed = TRUE))
+})
+
+# ---- R5 D15: root-relative manifest paths ----
+test_that("manifest stores root-relative paths", {
+  r <- withr::local_tempdir(); withr::local_options(v5.root = r)
+  dir.create(file.path(r, "data")); writeLines("a", file.path(r, "data", "x.csv"))
+  freeze_stage("A", file.path(r, "data", "x.csv"))
+  m <- read.csv(manifest_path()); expect_equal(m$file, "data/x.csv")
+})
+test_that("a relocated copy validates and still detects tampering", {
+  r <- withr::local_tempdir(); withr::local_options(v5.root = r)
+  dir.create(file.path(r, "data")); writeLines("a", file.path(r, "data", "x.csv"))
+  freeze_stage("A", file.path(r, "data", "x.csv"))
+  r2 <- withr::local_tempdir(); file.copy(list.files(r, full.names = TRUE), r2, recursive = TRUE)
+  withr::local_options(v5.root = r2); expect_true(assert_frozen("A"))
+  writeLines("b", file.path(r2, "data", "x.csv")); expect_error(assert_frozen("A"), "changed")
+})
+test_that("a legacy absolute manifest still validates in place", {
+  r <- withr::local_tempdir(); withr::local_options(v5.root = r)
+  dir.create(file.path(r, "data")); f <- file.path(r, "data", "x.csv"); writeLines("a", f)
+  dir.create(file.path(r, "output", "results"), recursive = TRUE)
+  write.csv(data.frame(stage = "A", file = normalizePath(f, winslash = "/"), sha256 = sha_file(f), frozen_at = "x"),
+            manifest_path(), row.names = FALSE)
+  expect_true(assert_frozen("A"))
+})
+test_that("manifest_rel_path errors for a file outside the root; manifest_abs_path keeps absolute paths", {
+  r <- withr::local_tempdir(); o <- withr::local_tempdir(); writeLines("a", file.path(o, "y.csv"))
+  expect_error(manifest_rel_path(file.path(o, "y.csv"), root = r), "y.csv")
+  a <- normalizePath(file.path(o, "y.csv"), winslash = "/")
+  expect_equal(manifest_abs_path(a, root = r), a)
+  expect_equal(manifest_abs_path("data/x.csv", root = "/R"), "/R/data/x.csv")
 })

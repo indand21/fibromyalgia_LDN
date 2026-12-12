@@ -1,6 +1,6 @@
 # Sensitivity pass: binding stage A (not the adopted stage)
 
-Written by scripts/run_all.R on 2026-10-08 20:22.
+Written by scripts/run_all.R on 2026-12-10 18:45.
 Scripts run, in a work copy of R/, scripts/ and data/: 04_fit_hypotheses.R, 05_calibrate_variability.R, 06_test_trials.R, 07_virtual_trials.R, 08_test_cytokines.R.
 Script 07 ran in SUMMARY mode (V5_SCRIPT07_MODE=summary): virtual-trial summary and responder scores only;
 no power curves and no SD-sensitivity calibration runs. Script 09 (Sobol) is not run in sensitivity passes.

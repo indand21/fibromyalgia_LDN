@@ -12,10 +12,12 @@
 
 # The rows of fit$draws that virtual_trials()/predict_trial() use for n_draws, and nothing else, so a task does not
 # ship the whole posterior to a worker. virtual_trials() on the thinned fit picks exactly the same draws, because
-# round(seq(1, n, length.out = n)) is 1:n. The original row numbers are kept in fit$draw_index.
+# round(seq(1, n, length.out = n)) is 1:n. The original row numbers are kept in fit$draw_index and, when the fit has
+# them, the kept draws' chains in fit$chain (ruling R23: PSIS needs the chains of the draws it reweights).
 thin_fit <- function(fit, n_draws) {
   idx <- round(seq(1, nrow(fit$draws), length.out = n_draws))
   fit$draws <- fit$draws[idx, , drop = FALSE]
+  if (!is.null(fit$chain)) fit$chain <- fit$chain[idx]
   fit$draw_index <- if (is.null(fit$draw_index)) idx else fit$draw_index[idx]
   fit
 }

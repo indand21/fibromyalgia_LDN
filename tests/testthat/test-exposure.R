@@ -76,3 +76,19 @@ test_that("the n_doses attribute is an integer on every path, so callers can vap
   expect_type(EXPOSURE_MAX_DOSES, "integer")
   expect_equal(vapply(prs, function(z) attr(z, "n_doses"), 0L)[c("zero", "no_ext")], c(zero = 0L, no_ext = 14L))
 })
+
+test_that("analyte columns sum to RO and kpuu 0 certifies steady state silently", {
+  bp <- scale_binding(binding_params(0.47, 2.12, 21, 2, 2, kpuu_BN = 0), 0.3, 0.00116)
+  expect_no_warning(p <- exposure_profile(4.5, pk_default(), bp, max_doses = EXPOSURE_MAX_DOSES))
+  expect_lt(max(abs(p$RO - p$RO_NTX - p$RO_BN)), 1e-10)
+  expect_true(all(p$RO_BN == 0))
+})
+test_that("steady_state_occupancy reports swing and the metabolite share", {
+  bp <- binding_params(0.47, 2.12, 21, 2, 2)
+  cache <- exposure_cache(c(0, 4.5), pk_default(), bp)
+  s <- steady_state_occupancy(cache)
+  expect_equal(s$swing, s$peak_RO - s$trough_RO)
+  expect_true(is.na(s$share_BN[s$dose_mg == 0]))
+  p <- cache[["4.5"]]
+  expect_equal(s$share_BN[s$dose_mg == 4.5], mean(p$RO_BN) / mean(p$RO))
+})

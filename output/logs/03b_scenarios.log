@@ -1,0 +1,64 @@
+The primary pass (script 03) is the reference scenario fpdose_k0.1.
+Calibration: 30 stage-J fits (10 scenarios x 3 starts) in 21.6 min.
+Consistency guard (ruling R2): stage-J kd_scale 0.143702 against script 03's 0.143702 (relative difference 0.00e+00), koff_scale 0.000653749 against 0.000653749 (0.00e+00), keq 2 against 2; tolerance 0.0001 relative: PASS [scenario fpdose_k0.1]
+Stage-A2 check: kd_scale 1.98849 against script 03's binding_params_A2.rds 1.98849 (relative difference 0.00e+00); tolerance 0.0001 relative: PASS [scenario fpdose_k0.1]
+Scenario summaries (exposure caches, ED50, DOR/KOR, D2) in 3.1 min.
+           id   rmse   wsse kd_scale koff_scale hessian_pd ed50_4h_mg
+    fpdose_k1 11.553 14.826   0.3036  0.0011624       TRUE      5.202
+  fpdose_k0.3 11.977 16.024   0.1651  0.0007216       TRUE      5.082
+  fpdose_k0.1 12.082 16.320   0.1437  0.0006537       TRUE      5.059
+ fpdose_k0.03 12.118 16.420   0.1371  0.0006328       TRUE      5.051
+    fpdose_k0 12.133 16.462   0.1344  0.0006242       TRUE      5.048
+    linear_k1  9.053  9.688   1.6855  0.0031267       TRUE      5.322
+  linear_k0.3 12.509 17.242   0.5788  0.0012373       TRUE      4.440
+  linear_k0.1 13.048 18.727   0.4414  0.0010015       TRUE      4.195
+ linear_k0.03 13.188 19.132   0.4093  0.0009440       TRUE      4.136
+    linear_k0 13.242 19.291   0.3972  0.0009221       TRUE      4.114
+ start_wsse_spread                         best_start
+         1.075e-06          script 03 stage-J optimum
+         1.703e-06 stage-A2 Kd scale, koff scale 0.01
+         3.058e-07 stage-A2 Kd scale, koff scale 0.01
+         2.220e-06 stage-A2 Kd scale, koff scale 0.01
+         7.580e+01 stage-A2 Kd scale, koff scale 0.01
+         1.650e-06  stage-A2 Kd scale, koff scale 0.1
+         1.823e-06          script 03 stage-J optimum
+         1.631e-07  stage-A2 Kd scale, koff scale 0.1
+         3.251e-06 stage-A2 Kd scale, koff scale 0.01
+         1.028e+02          script 03 stage-J optimum
+           id mean_RO peak_RO trough_RO   swing share_BN max_RO_BN t_at_max_h
+    fpdose_k1  0.9209  0.9359    0.8987 0.03715  0.83537  0.174654          2
+  fpdose_k0.3  0.8986  0.9186    0.8696 0.04902  0.60485  0.063682          2
+  fpdose_k0.1  0.8583  0.8867    0.8177 0.06898  0.33731  0.022568          2
+ fpdose_k0.03  0.8286  0.8630    0.7794 0.08368  0.13011  0.006923          2
+    fpdose_k0  0.8108  0.8489    0.7565 0.09243  0.00000  0.000000          1
+    linear_k1  0.7393  0.7927    0.6681 0.12463  0.61917  0.089441          2
+  linear_k0.3  0.8234  0.8635    0.7649 0.09864  0.32495  0.031964          2
+  linear_k0.1  0.8265  0.8678    0.7660 0.10176  0.13570  0.011430          2
+ linear_k0.03  0.8223  0.8651    0.7595 0.10552  0.04102  0.003500          2
+    linear_k0  0.8204  0.8638    0.7567 0.10710  0.00000  0.000000          1
+ consistent
+       TRUE
+       TRUE
+       TRUE
+       TRUE
+       TRUE
+       TRUE
+       TRUE
+       TRUE
+       TRUE
+       TRUE
+   d2_window n_consistent min_mean_RO    min_id max_mean_RO      max_id
+     primary           10      0.7393 linear_k1      0.9209   fpdose_k1
+ sensitivity            9      0.7393 linear_k1      0.8986 fpdose_k0.3
+  band fpdose_k1: 500 draws (5.2 min since the band started)
+  band fpdose_k0.3: 500 draws (14.9 min since the band started)
+  band fpdose_k0.1: 500 draws (28.0 min since the band started)
+  band fpdose_k0.03: 500 draws (40.5 min since the band started)
+  band fpdose_k0: 500 draws (42.5 min since the band started)
+  band linear_k1: 500 draws (46.2 min since the band started)
+  band linear_k0.3: 500 draws (53.7 min since the band started)
+  band linear_k0.1: 500 draws (61.8 min since the band started)
+  band linear_k0.03: 500 draws (67.7 min since the band started)
+  band linear_k0: 500 draws (69.8 min since the band started)
+03b run time: 94.6 min (calibration 21.6, scenario summaries 3.1, Laplace band 69.8); 10 scenarios, 30 stage-J fits, 500 draws per scenario, 10 workers.
+Central-exclusion check of the reference: PASS reference fpdose_k0.1 (pk_structure fp_dose, kpuu_BN 0.1): maximum BN-alone MOR occupancy 0.0226 at 2.00 h, primary window 1-2 h after the start of the infusion; threshold 0.5: consistent.

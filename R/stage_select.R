@@ -40,7 +40,7 @@ binding_stage_decision <- function(A, A2, J, keq_tab, keq_choice, ed50_obs) {
     sprintf("keq sensitivity: %s ", keq_choice$reason),
     "Stage J is adopted because it is the only stage that fits the potency (Rabiner) and duration (Lee) data jointly; per-row residuals are in pet_test.csv. ",
     "It uses the PET data for calibration after bottom-up prediction failed, so it is post-hoc and exploratory, and PET is no longer a held-out test for the adopted stage; ",
-    "the Rabiner ED50 comparison is not independent for A2 or J (it summarises scans used to calibrate them).")
+    "the Rabiner ED50 comparison is not independent for A2 or J (it summarizes scans used to calibrate them).")
   data.frame(stage_A_rmse_heldout = A$rmse, stage_A_wsse_heldout = A$wsse, n_heldout_A = A$n, stage_A_ed50_mg = A$ed50,
              stage_A2_kd_scale = A2$kd_scale, stage_A2_rmse_calibration = A2$rmse_calib, stage_A2_rmse_all = A2$rmse_all,
              stage_A2_wsse_all = A2$wsse, stage_A2_ed50_mg = A2$ed50,

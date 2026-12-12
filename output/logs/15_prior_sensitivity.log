@@ -1,0 +1,169 @@
+training likelihood and held-out predictions of 4 x 4000 draws: 1.1 min on 10 worker(s)
+
+priorsense diagnosis (sensitivity threshold 0.05):
+ hypothesis   group        variable prior_sensitivity likelihood_sensitivity
+         H0 placebo            mu_p           0.08521                0.01693
+         H0 placebo         log_tau           0.12715                0.13814
+         H0 placebo        log_kpbo           0.09093                0.00705
+         H0 placebo        log_kout           0.08667                0.00453
+         H0 placebo   log_sigma_rel           0.31642                0.08863
+         H0 placebo eta_younger2013           0.11605                0.15303
+         H1    drug            mu_p           0.00546                0.01867
+         H1    drug         log_tau           0.00898                0.03987
+         H1    drug        log_kpbo           0.00489                0.00774
+         H1    drug        log_kout           0.00502                0.00409
+         H1    drug   log_sigma_rel           0.01504                0.04754
+         H1    drug eta_younger2013           0.00932                0.06372
+         H1    drug      logit_Emax           0.11824                0.03650
+         H1    drug          log_kA           0.09257                0.01073
+         H1    drug       log_gamma           0.07914                0.04957
+         H1 placebo            mu_p           0.10841                0.01867
+         H1 placebo         log_tau           0.11784                0.03987
+         H1 placebo        log_kpbo           0.09165                0.00774
+         H1 placebo        log_kout           0.08604                0.00409
+         H1 placebo   log_sigma_rel           0.30186                0.04754
+         H1 placebo eta_younger2013           0.08805                0.06372
+         H1 placebo      logit_Emax           0.01679                0.03650
+         H1 placebo          log_kA           0.00811                0.01073
+         H1 placebo       log_gamma           0.03437                0.04957
+         H2    drug            mu_p           0.00323                0.01118
+         H2    drug         log_tau           0.00945                0.13174
+         H2    drug        log_kpbo           0.00303                0.01280
+         H2    drug        log_kout           0.00389                0.00566
+         H2    drug   log_sigma_rel           0.01053                0.09897
+         H2    drug eta_younger2013           0.00447                0.14721
+         H2    drug      logit_Emax           0.10532                0.00776
+         H2 placebo            mu_p           0.08964                0.01118
+         H2 placebo         log_tau           0.12415                0.13174
+         H2 placebo        log_kpbo           0.08774                0.01280
+         H2 placebo        log_kout           0.07889                0.00566
+         H2 placebo   log_sigma_rel           0.27897                0.09897
+         H2 placebo eta_younger2013           0.12105                0.14721
+         H2 placebo      logit_Emax           0.01158                0.00776
+         H3    drug            mu_p           0.00401                0.02169
+         H3    drug         log_tau           0.01684                0.01976
+         H3    drug        log_kpbo           0.00431                0.01353
+         H3    drug        log_kout           0.01058                0.00602
+         H3    drug   log_sigma_rel           0.01276                0.05655
+         H3    drug eta_younger2013           0.01349                0.05159
+         H3    drug      logit_Emax           0.10529                0.01635
+         H3    drug   log10_Kd_OGFr           0.09422                0.05000
+         H3 placebo            mu_p           0.09197                0.02169
+         H3 placebo         log_tau           0.10525                0.01976
+         H3 placebo        log_kpbo           0.09626                0.01353
+         H3 placebo        log_kout           0.08944                0.00602
+         H3 placebo   log_sigma_rel           0.26292                0.05655
+         H3 placebo eta_younger2013           0.10471                0.05159
+         H3 placebo      logit_Emax           0.02180                0.01635
+         H3 placebo   log10_Kd_OGFr           0.03454                0.05000
+                                diagnosis
+ potential strong prior / weak likelihood
+            potential prior-data conflict
+ potential strong prior / weak likelihood
+ potential strong prior / weak likelihood
+            potential prior-data conflict
+            potential prior-data conflict
+                                        -
+                                        -
+                                        -
+                                        -
+                                        -
+                                        -
+ potential strong prior / weak likelihood
+ potential strong prior / weak likelihood
+ potential strong prior / weak likelihood
+ potential strong prior / weak likelihood
+ potential strong prior / weak likelihood
+ potential strong prior / weak likelihood
+ potential strong prior / weak likelihood
+ potential strong prior / weak likelihood
+            potential prior-data conflict
+                                        -
+                                        -
+                                        -
+                                        -
+                                        -
+                                        -
+                                        -
+                                        -
+                                        -
+ potential strong prior / weak likelihood
+ potential strong prior / weak likelihood
+            potential prior-data conflict
+ potential strong prior / weak likelihood
+ potential strong prior / weak likelihood
+            potential prior-data conflict
+            potential prior-data conflict
+                                        -
+                                        -
+                                        -
+                                        -
+                                        -
+                                        -
+                                        -
+ potential strong prior / weak likelihood
+            potential prior-data conflict
+ potential strong prior / weak likelihood
+ potential strong prior / weak likelihood
+ potential strong prior / weak likelihood
+ potential strong prior / weak likelihood
+            potential prior-data conflict
+            potential prior-data conflict
+                                        -
+                                        -
+
+power-scaled primary held-out elpd:
+ hypothesis   group alpha    elpd delta_elpd pareto_k n_eff
+         H0    drug  0.80      NA         NA       NA    NA
+         H0    drug  0.90      NA         NA       NA    NA
+         H0    drug  1.00      NA         NA       NA    NA
+         H0    drug  1.10      NA         NA       NA    NA
+         H0    drug  1.25      NA         NA       NA    NA
+         H0 placebo  0.80 -0.6679  1.446e-04  0.23131  1694
+         H0 placebo  0.90 -0.6680  3.748e-05  0.09512  1883
+         H0 placebo  1.00 -0.6681  0.000e+00       NA    NA
+         H0 placebo  1.10 -0.6681 -4.139e-06 -0.31398  1968
+         H0 placebo  1.25 -0.6680  1.002e-05 -0.24909  1944
+         H1    drug  0.80 -1.9865 -1.311e-02  0.09293  2070
+         H1    drug  0.90 -1.9800 -6.616e-03 -0.03025  2184
+         H1    drug  1.00 -1.9733  0.000e+00       NA    NA
+         H1    drug  1.10 -1.9665  6.829e-03 -0.71200  2175
+         H1    drug  1.25 -1.9558  1.754e-02 -0.70613  2097
+         H1 placebo  0.80 -1.8930  8.037e-02  0.37577  1247
+         H1 placebo  0.90 -1.9329  4.047e-02  0.25813  1572
+         H1 placebo  1.00 -1.9733  0.000e+00       NA    NA
+         H1 placebo  1.10 -2.0120 -3.866e-02 -0.24564  1669
+         H1 placebo  1.25 -2.0652 -9.188e-02 -0.23563  1319
+         H2    drug  0.80 -0.6689 -2.678e-04  0.17378  3276
+         H2    drug  0.90 -0.6688 -1.239e-04  0.08079  3308
+         H2    drug  1.00 -0.6686  0.000e+00       NA    NA
+         H2    drug  1.10 -0.6685  1.036e-04 -1.70108  3207
+         H2    drug  1.25 -0.6684  2.259e-04 -1.70921  3104
+         H2 placebo  0.80 -0.6691 -4.456e-04  0.09569  1861
+         H2 placebo  0.90 -0.6688 -1.473e-04 -0.01163  2122
+         H2 placebo  1.00 -0.6686  0.000e+00       NA    NA
+         H2 placebo  1.10 -0.6686  4.896e-05 -0.36385  2218
+         H2 placebo  1.25 -0.6686  1.144e-05 -0.31487  2054
+         H3    drug  0.80 -2.2998  9.259e-02  0.30297  1280
+         H3    drug  0.90 -2.3490  4.336e-02  0.19275  1435
+         H3    drug  1.00 -2.3924  0.000e+00       NA    NA
+         H3    drug  1.10 -2.4308 -3.846e-02 -0.84906  1594
+         H3    drug  1.25 -2.4812 -8.883e-02 -0.85640  1638
+         H3 placebo  0.80 -2.2602  1.322e-01  0.20705  1495
+         H3 placebo  0.90 -2.3294  6.302e-02  0.09124  1650
+         H3 placebo  1.00 -2.3924  0.000e+00       NA    NA
+         H3 placebo  1.10 -2.4490 -5.658e-02 -0.29983  1602
+         H3 placebo  1.25 -2.5228 -1.304e-01 -0.25218  1406
+ hypothesis elpd_alpha1 mcse_elpd_alpha1 elpd_primary_reported
+         H0     -0.6681        0.0007604               -0.6690
+         H1     -1.9733        0.0229043               -1.9964
+         H2     -0.6686        0.0007327               -0.6687
+         H3     -2.3924        0.0326021               -2.4804
+ mcse_elpd_primary_reported
+                   0.001461
+                   0.046289
+                   0.001442
+                   0.067910
+
+largest Pareto k: elpd weights 0.38, priorsense power-scaling 0.39
+15 run time 1.4 min on 10 worker(s).

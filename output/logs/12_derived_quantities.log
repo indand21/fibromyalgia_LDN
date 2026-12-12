@@ -1,0 +1,153 @@
+                                           quantity     value        lo
+                   pk_draws_fraction_fp0_below_0.95   0.14400        NA
+                     pk_draws_bioavailability_4.5mg   0.01233  0.008594
+                                    min_ess_tail_H0 951.66452        NA
+                                    min_ess_tail_H1 465.05814        NA
+                                    min_ess_tail_H2 681.52919        NA
+                                    min_ess_tail_H3 226.96295        NA
+                        net_effect_d84_posterior_H1   9.33227  1.403833
+                        net_effect_d84_posterior_H3   9.37129  0.034242
+                             mean_unbound_ntx_1.5mg   0.05676        NA
+                             mean_unbound_ntx_4.5mg   0.27992        NA
+                               mean_unbound_ntx_6mg   0.43719        NA
+                   mor_occupancy_abs_50mg_single_1h  95.11186        NA
+                   mor_occupancy_abs_50mg_single_2h  99.81580        NA
+                   mor_occupancy_abs_50mg_single_3h  99.77251        NA
+                   mor_occupancy_abs_50mg_single_4h  99.68987        NA
+              mean_occupancy_4.5mg_headline_primary   0.85833  0.739272
+          mean_occupancy_4.5mg_headline_sensitivity   0.85833  0.739272
+                     mean_occupancy_1.5mg_reference   0.60769  0.462728
+                   mean_occupancy_1.5mg_coreference   0.62266        NA
+                     mean_occupancy_4.5mg_reference   0.85833  0.773435
+                   mean_occupancy_4.5mg_coreference   0.82651  0.731024
+                       mean_occupancy_6mg_reference   0.89691  0.832330
+                     mean_occupancy_6mg_coreference   0.86115        NA
+                              swing_1.5mg_reference   0.04035  0.023005
+                            swing_1.5mg_coreference   0.07865        NA
+                              swing_4.5mg_reference   0.06898  0.037148
+                            swing_4.5mg_coreference   0.10176        NA
+              d2_max_BN_occupancy_primary_reference   0.02257  0.000000
+            d2_max_BN_occupancy_primary_coreference   0.01143  0.000000
+                            d2_n_consistent_primary  10.00000        NA
+          d2_max_BN_occupancy_sensitivity_reference   0.08057  0.000000
+        d2_max_BN_occupancy_sensitivity_coreference   0.04133  0.000000
+                        d2_n_consistent_sensitivity   9.00000        NA
+                  washout_1.5mg_below_0.5_reference  49.19180        NA
+                  washout_1.5mg_below_0.2_reference 310.89389        NA
+                  washout_1.5mg_below_0.1_reference        NA        NA
+                              onset_1.5mg_reference  20.00000        NA
+                  washout_4.5mg_below_0.5_reference  92.67718        NA
+                  washout_4.5mg_below_0.2_reference 347.34816        NA
+                  washout_4.5mg_below_0.1_reference        NA        NA
+                              onset_4.5mg_reference   3.00000        NA
+                washout_1.5mg_below_0.5_coreference  35.27350        NA
+                washout_1.5mg_below_0.2_coreference  97.85871        NA
+                washout_1.5mg_below_0.1_coreference 160.69555        NA
+                            onset_1.5mg_coreference   3.00000        NA
+                washout_4.5mg_below_0.5_coreference  58.31260        NA
+                washout_4.5mg_below_0.2_coreference 124.33185        NA
+                washout_4.5mg_below_0.1_coreference 205.02544        NA
+                            onset_4.5mg_coreference   2.00000        NA
+            model_recovery_p_correct_null_reference   0.86962  0.860750
+              model_recovery_p_correct_H1_reference   0.48515  0.483350
+              model_recovery_p_correct_H3_reference   0.45232  0.434350
+   model_recovery_p_null_h1_gt_10_if_null_reference   0.24725  0.193250
+   model_recovery_p_null_h3_gt_10_if_null_reference   0.36523  0.358150
+          model_recovery_p_correct_null_coreference   0.88430  0.877150
+            model_recovery_p_correct_H1_coreference   0.45222  0.420000
+            model_recovery_p_correct_H3_coreference   0.46008  0.423200
+ model_recovery_p_null_h1_gt_10_if_null_coreference   0.32203  0.271200
+ model_recovery_p_null_h3_gt_10_if_null_coreference   0.47560  0.446950
+                    h1_peak_dose_training_reference   1.50000  0.750000
+                   h1_peak_dose_post_test_reference   0.75000  0.500000
+                  h1_peak_dose_training_coreference   1.50000  0.500000
+                 h1_peak_dose_post_test_coreference   0.75000  0.500000
+     prospective_uq_wk12_between_seq_null_reference   0.01454 -0.703467
+       prospective_uq_wk12_between_seq_H1_reference   0.34147 -0.581469
+       prospective_uq_wk12_between_seq_H3_reference  -0.46253 -1.387812
+      prospective_uq_wk6_between_seq_null_reference   0.02378 -0.694408
+        prospective_uq_wk6_between_seq_H1_reference   0.24183 -0.578577
+        prospective_uq_wk6_between_seq_H3_reference   0.31711 -0.482586
+   prospective_uq_wk12_between_seq_null_coreference   0.01454 -0.703467
+     prospective_uq_wk12_between_seq_H1_coreference   0.18323 -0.810387
+     prospective_uq_wk12_between_seq_H3_coreference  -0.44781 -1.437678
+    prospective_uq_wk6_between_seq_null_coreference   0.02378 -0.694408
+      prospective_uq_wk6_between_seq_H1_coreference   0.27686 -0.577485
+      prospective_uq_wk6_between_seq_H3_coreference   0.29155 -0.537894
+       hi        unit
+       NA    fraction
+  0.20308    fraction
+       NA       draws
+       NA       draws
+       NA       draws
+       NA       draws
+ 18.22934          pp
+ 21.84297          pp
+       NA          nM
+       NA          nM
+       NA          nM
+       NA           %
+       NA           %
+       NA           %
+       NA           %
+  0.92093    fraction
+  0.89864    fraction
+  0.73786    fraction
+       NA    fraction
+  0.91511    fraction
+  0.89376    fraction
+  0.93816    fraction
+       NA    fraction
+  0.08686    fraction
+       NA    fraction
+  0.12463    fraction
+       NA    fraction
+  0.17465    fraction
+  0.17465    fraction
+       NA   scenarios
+  0.50525    fraction
+  0.50525    fraction
+       NA   scenarios
+       NA           h
+       NA           h
+       NA           h
+       NA        days
+       NA           h
+       NA           h
+       NA           h
+       NA        days
+       NA           h
+       NA           h
+       NA           h
+       NA        days
+       NA           h
+       NA           h
+       NA           h
+       NA        days
+  0.87850 probability
+  0.48695 probability
+  0.47030 probability
+  0.30125 probability
+  0.37230 probability
+  0.89145 probability
+  0.48445 probability
+  0.49695 probability
+  0.37285 probability
+  0.50425 probability
+  2.00000          mg
+  2.00000          mg
+  2.00000          mg
+  1.50000          mg
+  0.76058  NRS points
+  1.36956  NRS points
+  0.50097  NRS points
+  0.77128  NRS points
+  1.04469  NRS points
+  1.13726  NRS points
+  0.76058  NRS points
+  1.18386  NRS points
+  0.45598  NRS points
+  0.77128  NRS points
+  1.04858  NRS points
+  1.07928  NRS points
+12_derived_quantities: 75 rows written to output/results/derived_quantities.csv in 7.0 s

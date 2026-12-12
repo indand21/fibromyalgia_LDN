@@ -1,0 +1,29 @@
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+
+Copyright (c) 2026 The authors (S. Sarkar, A. Anil, A. A. S., D. Hota, A. Srinivasan)
+
+The curated data, the generated outputs and the documentation in this repository are licensed under the
+Creative Commons Attribution 4.0 International License (CC BY 4.0).
+
+Covered by this license:
+  - data/                 the curated datasets and their provenance notes (data/README.md)
+  - output/               results, figures, logs and the prospective-prediction bundle (output/prospective/)
+  - run_archive/          archived analyses, where present
+  - the documentation:    README.md, CHANGELOG.md and the other Markdown and text files
+
+The code (R/, scripts/ and tests/) is licensed separately under the MIT License (see LICENSE).
+
+You are free to share (copy and redistribute the material in any medium or format) and to adapt (remix,
+transform and build upon the material) for any purpose, even commercially, under the following term:
+attribution. You must give appropriate credit, provide a link to the license and indicate if changes were
+made. See "How to cite" in README.md and CITATION.cff.
+
+Human-readable summary: https://creativecommons.org/licenses/by/4.0/
+Full legal code, which governs: https://creativecommons.org/licenses/by/4.0/legalcode
+
+Note on the curated data. The CSV files in data/ hold summary statistics (for example means, standard
+deviations, sample sizes and binding constants) extracted from published studies. Each row names its
+source and the location in that source (columns source and location). This license covers the curation,
+the compilation and the provenance annotations made by the authors. It does not grant any right in the
+cited publications themselves, which remain under their publishers' terms; cite the original studies when
+you use their values.

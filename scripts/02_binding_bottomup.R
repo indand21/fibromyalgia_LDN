@@ -10,7 +10,8 @@ if (nrow(kr) && any(is.na(kr$unit) | kr$unit != "1/h"))
 koff_ntx <- pick("NTX", "koff"); koff_bn <- pick("BN", "koff")
 bp <- binding_params(Kd_NTX = pick("NTX", "Ki"), Kd_BN = pick("BN", "Ki"),
                      koff_NTX = ifelse(is.na(koff_ntx), 2, koff_ntx),
-                     koff_BN = ifelse(is.na(koff_bn), 2, koff_bn), keq = 2)
+                     koff_BN = ifelse(is.na(koff_bn), 2, koff_bn), keq = 2,
+                     kpuu_BN = read_model_options()$kpuu_bn_reference)
 stopifnot(is.finite(bp$Kd_NTX), is.finite(bp$Kd_BN))
 bp$koff_source <- ifelse(is.na(koff_ntx), "assumed: rapid equilibrium (no human koff found)", "binding_constants.csv")
 ASSUMED_KOFF_TXT <- "assumed: koff = 2 per h (no curated koff row for this analyte; rapid-equilibrium assumption)"
@@ -31,8 +32,8 @@ write.csv(ss, "output/results/steady_state_occupancy_A.csv", row.names = FALSE)
 ki <- function(an, tgt) pick(an, "Ki", tgt)
 dk <- do.call(rbind, lapply(c(4.5, 50), function(d) { pr <- cache[[as.character(d)]]
   do.call(rbind, lapply(c("DOR", "KOR"), function(tg) data.frame(dose_mg = d, target = tg,
-    mean_occupancy = equilibrium_occupancy(mean(pr$Cu_NTX), mean(pr$Cu_BN), ki("NTX", tg), ki("BN", tg))))) }))
+    mean_occupancy = equilibrium_occupancy(mean(pr$Cu_NTX), mean(pr$Cu_BN), ki("NTX", tg), ki("BN", tg), bp$kpuu_BN)))) }))
 write.csv(dk, "output/results/dor_kor_occupancy_A.csv", row.names = FALSE)
 freeze_stage("A", c("data/training/pk_summary.csv", "data/training/pk_summary_sensitivity_terminal.csv", "data/params/binding_constants.csv",
-                    "output/results/pk_fit.rds", "output/results/binding_params_A.rds"))
+                    "output/results/pk_fit.rds", "output/results/pk_fit_linear.rds", "output/results/binding_params_A.rds"))
 print(ss)

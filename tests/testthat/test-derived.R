@@ -1,8 +1,9 @@
 # scripts/12_derived_quantities.R and its helpers (R/derived.R).
 
-test_that("script 12 runs in the primary pass right after the tables, and only there", {
-  expect_equal(which(PRIMARY_STEPS == "12_derived_quantities.R"), which(PRIMARY_STEPS == "11_tables.R") + 1L)
-  expect_false("12_derived_quantities.R" %in% SENSITIVITY_STEPS)
+test_that("script 12 runs in the report steps right after the tables, and in no other pass", {
+  expect_equal(which(REPORT_STEPS == "12_derived_quantities.R"), which(REPORT_STEPS == "11_tables.R") + 1L)
+  expect_true(length(which(REPORT_STEPS == "12_derived_quantities.R")) == 1)
+  for (l in list(PRIMARY_STEPS, SENSITIVITY_STEPS, SCENARIO_STEPS, COREFERENCE_EXTRA_STEPS)) expect_false("12_derived_quantities.R" %in% l)
   expect_true(file.exists(file.path("..", "..", "scripts", "12_derived_quantities.R")))
 })
 

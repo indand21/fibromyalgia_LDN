@@ -17,7 +17,7 @@ RES <- "output/results"
 # R4 fix round 1: fp is the value AT THE REFERENCE DOSE (100 mg, Verebey); a dose-dependent structure is anchored there,
 # so fp(100 mg) = 0.95 exactly whatever its D50 (R/pk.R, pk_dose_shape).
 FP_FIXED <- 0.95
-fp_note <- sprintf("fp fixed at %.2f at the reference dose of %g mg (the Verebey 1976 dose): the approved naltrexone labelling gives oral bioavailability of 5 to 40 per cent, i.e. a systemic parent fraction (1 - fp) of roughly 0.05 to 0.40; %.2f sits at the UPPER EDGE of that range (1 - fp = 0.05) and inside the region where the weighted SSE was flat in the R1 free fit (change <= 0.29 for fp 0.9 to 0.999). A dose-dependent structure is anchored at %g mg, so this value holds there exactly for every D50. Occupancy sensitivity at fp = 0.90 and 0.99 (at %g mg) is reported in occupancy_sensitivity_J.csv (fits pk_fit_sens_fp090.rds, pk_fit_sens_fp099.rds).",
+fp_note <- sprintf("fp fixed at %.2f at the reference dose of %g mg (the Verebey 1976 dose): the approved naltrexone labeling gives oral bioavailability of 5 to 40 per cent, i.e. a systemic parent fraction (1 - fp) of roughly 0.05 to 0.40; %.2f sits at the UPPER EDGE of that range (1 - fp = 0.05) and inside the region where the weighted SSE was flat in the R1 free fit (change <= 0.29 for fp 0.9 to 0.999). A dose-dependent structure is anchored at %g mg, so this value holds there exactly for every D50. Occupancy sensitivity at fp = 0.90 and 0.99 (at %g mg) is reported in occupancy_sensitivity_J.csv (fits pk_fit_sens_fp090.rds, pk_fit_sens_fp099.rds).",
                    FP_FIXED, FP_DREF_MG, FP_FIXED, FP_DREF_MG, FP_DREF_MG)
 start$fp <- FP_FIXED
 FREE_PARS <- setdiff(PK_FIT_PARS, "fp")
@@ -115,6 +115,20 @@ if (adopted == "linear") {
   gate_notes <- c(g_lin$notes, g_ad$notes); gate_fixed <- c(g_lin$fixed, g_ad$fixed)
 }
 
+# ---- 4b. The LINEAR fit as a first-class output (R5 D3: linear PK is co-primary) ----
+# Exactly the object section 4 would assemble if adopted == "linear" (the gated fit_lin with dose_model "linear" and the
+# structure set), with the same extra fields that sections 5-6b add to `fit` (R/pk.R: same structure as pk_fit.rds). It does
+# not depend on which dose model the rule adopts. Written below, after the adopted outputs, as pk_fit_linear.rds and the
+# *_linear.csv tables (pk_write_outputs, suffix = "_linear").
+fit_linear <- fit_lin
+fit_linear$fixed <- unique(c("fp", g_lin$fixed)); fit_linear$fp_note <- fp_note; fit_linear$fixed_notes <- c(fp_note, g_lin$notes)
+fit_linear$hessian_summary <- hs_lin; fit_linear$hessian_summary_initial <- hs_initial_lin
+fit_linear$fp_fixed <- FP_FIXED; fit_linear$parent_half_lives <- pk_parent_half_lives(fit_linear$par)
+fit_linear$fu_BN_note <- fu_BN_note; fit_linear$fu_BN_fallback <- !is.finite(fu_BN)
+fit_linear$dose_model_comparison <- cand
+fit_linear$adoption_reason <- sprintf("LINEAR PK REPORTED AS CO-PRIMARY (R5 D3), whatever the rule adopts. Rule outcome for the record: %s", rule$reason)
+fit_linear$bioavailability <- c(`4.5` = pk_bioavailability(4.5, fit_linear$par), `100` = pk_bioavailability(100, fit_linear$par))
+
 # ---- 5. Sensitivity PK fits (NOT used by the primary analysis; consumed by scripts/03 for occupancy sensitivity) ----
 # (1) fp at 100 mg fixed at 0.90 and 0.99 instead of 0.95 (adopted structure; start = primary estimates rescaled by (1 - fp)).
 # (2) Terminal-phase sensitivity: the Verebey 1976 sentence "declined slowly from 24 through 72 hr from 2.4 to 1.7 ng/ml,
@@ -208,13 +222,13 @@ chronic_bn <- obs$regimen == "daily" & obs$analyte == "BN" & obs$stat == "Cmax" 
 clin <- function(x) x >= 0.05 & x <= 0.40      # labelled oral bioavailability 5-40% (review M1)
 notes <- c(
   sprintf("Dose model: %s. Rule (pre-stated; R/pk.R pk_adoption_rule): %s", PK_DOSE_MODELS[[adopted]]$label, rule$reason),
-  sprintf("Implied systemic bioavailability of the parent (1 - fp(D)) x (1 - parent loss(D)): %.4f at 4.5 mg and %.4f at 100 mg (labelled range 0.05-0.40: %s at 4.5 mg, %s at 100 mg). Comparison of all three structures, D50 10/30/100 mg and the Bested day-21 CV 0.5/1.2 sensitivity: pk_dose_model_comparison.csv; row-level predictions under each: pk_dose_model_vs_obs.csv.",
+  sprintf("Implied systemic bioavailability of the parent (1 - fp(D)) x (1 - parent loss(D)): %.4f at 4.5 mg and %.4f at 100 mg (labeled range 0.05-0.40: %s at 4.5 mg, %s at 100 mg). Comparison of all three structures, D50 10/30/100 mg and the Bested day-21 CV 0.5/1.2 sensitivity: pk_dose_model_comparison.csv; row-level predictions under each: pk_dose_model_vs_obs.csv.",
           fit$bioavailability[["4.5"]], fit$bioavailability[["100"]], if (clin(fit$bioavailability[["4.5"]])) "inside" else "OUTSIDE",
           if (clin(fit$bioavailability[["100"]])) "inside" else "OUTSIDE"),
   sprintf("Structure: %s (WSS one-compartment %.3f [Hessian PD %s], two-compartment %.3f [Hessian PD %s] under the %s dose model; two-compartment adopted only if WSS drops by > %.2f); see pk_structure_summary.csv and pk_structure_comparison.csv. %s",
           fit$structure, sel$one$value, cmp_one$pd, sel$two$value, cmp_two$pd, adopted, qchisq(0.95, 2), structure_note),
   c24_note,
-  sprintf("Objective statistics: %s. Weights obj_weight / CV^2 with CV = between-subject SD / mean where reported (Verebey 1976; Bested 2023 day-1 SDs digitised from Figure 4), else the documented assumed CV (Bested 2023 day-21 medians: %s), else the floor %.2f (Tmax %.2f); the Bested day-1 profile rows carry obj_weight 1/4 (4 repeated measures per analyte). WSS: total %.3f, Verebey rows %.3f, Bested rows %.3f.",
+  sprintf("Objective statistics: %s. Weights obj_weight / CV^2 with CV = between-subject SD / mean where reported (Verebey 1976; Bested 2023 day-1 SDs digitized from Figure 4), else the documented assumed CV (Bested 2023 day-21 medians: %s), else the floor %.2f (Tmax %.2f); the Bested day-1 profile rows carry obj_weight 1/4 (4 repeated measures per analyte). WSS: total %.3f, Verebey rows %.3f, Bested rows %.3f.",
           paste(fit$objective_stats, collapse = ", "), paste(unique(obs$cv_assumed[is.finite(obs$cv_assumed)]), collapse = "/"),
           PK_CV_FLOOR, PK_TMAX_CV_FLOOR, sum(rw), sum(rw[is_ver]), sum(rw[is_bes])),
   sprintf("Final WSS %.4f; Hessian eigenvalues (of hessian/2): %s; positive definite: %s",
@@ -237,6 +251,16 @@ notes <- c(
   pk_misfit_notes(obs, pred_fit, exclude = chronic_bn),
   paste("Unbound fraction of 6-beta-naltrexol:", fu_BN_note))
 pk_write_outputs(fit, obs, RES, notes)
+# The linear fit, saved beside the adopted one: pk_fit_linear.rds, pk_fit_table_linear.csv, pk_fit_vs_obs_linear.csv (+ hessian, notes).
+notes_linear <- c(
+  sprintf("Dose model: %s (reported as co-primary; the pre-stated rule adopted %s for pk_fit.rds). Rule: %s", PK_DOSE_MODELS[["linear"]]$label, adopted, rule$reason),
+  sprintf("Structure: %s (selected under the linear dose model; see pk_structure_summary.csv). Final WSS %.4f; Hessian eigenvalues (of hessian/2): %s; positive definite: %s",
+          fit_lin$structure, fit_lin$value, paste(signif(hs_lin$eigen, 4), collapse = ", "), hs_lin$pd),
+  sprintf("Implied systemic bioavailability of the parent: %.4f at 4.5 mg and %.4f at 100 mg.", fit_linear$bioavailability[["4.5"]], fit_linear$bioavailability[["100"]]),
+  sprintf("Parent naltrexone disposition half-lives: distribution %.2f h, terminal %.2f h", fit_linear$parent_half_lives[["distribution"]], fit_linear$parent_half_lives[["terminal"]]),
+  paste("Fixed parameters:", fit_linear$fixed_notes),
+  paste("Unbound fraction of 6-beta-naltrexol:", fu_BN_note))
+pk_write_outputs(fit_linear, obs, RES, notes_linear, suffix = "_linear")
 cat(readLines(file.path(RES, "pk_fit_notes.txt")), sep = "\n")
 
 # Dose-model comparison outputs (PK outputs only; not read by later scripts)

@@ -1,0 +1,108 @@
+
+== reference scenario fpdose_k0.1 (fp_dose PK, kpuu_BN 0.1)
+  fpdose_k0.1 input checks: 0.30 min
+  fpdose_k0.1 time-resolved profiles (once): 0.12 min
+  fpdose_k0.1 UQ predictive draws: 0.27 min
+  fpdose_k0.1 UAB ordering: 0.09 min
+
+== co-reference scenario linear_k0.1 (linear PK, kpuu_BN 0.1)
+  linear_k0.1 input checks: 0.25 min
+  linear_k0.1 time-resolved profiles (once): 0.14 min
+  linear_k0.1 UQ predictive draws: 0.26 min
+  linear_k0.1 UAB ordering: 0.08 min
+
+UQ baseline: mean 6.896, SD 1.534, bounds [0, 10]
+fpdose_k0.1: H1 primary lpd reproduced to 3.3e-15; cache reproduced to 0
+linear_k0.1: H1 primary lpd reproduced to 4.7e-15; cache reproduced to 0
+    scenario class                estimand n_per_seq pred_mean pred_sd pred_q05
+ fpdose_k0.1  null        wk12_between_seq        45    0.0180   0.447   -0.703
+ fpdose_k0.1  null wk12_change_between_seq        45    0.0166   0.376   -0.571
+ fpdose_k0.1  null         wk6_between_seq        45    0.0152   0.443   -0.694
+ fpdose_k0.1  null        wk12_between_seq        30   -0.0208   0.554   -0.906
+ fpdose_k0.1  null wk12_change_between_seq        30   -0.0137   0.468   -0.795
+ fpdose_k0.1  null         wk6_between_seq        30   -0.0232   0.545   -0.895
+ fpdose_k0.1    H1        wk12_between_seq        45    0.3526   0.592   -0.581
+ fpdose_k0.1    H1 wk12_change_between_seq        45    0.3486   0.565   -0.510
+ fpdose_k0.1    H1         wk6_between_seq        45    0.2383   0.493   -0.579
+ fpdose_k0.1    H1        wk12_between_seq        30    0.3330   0.642   -0.688
+ fpdose_k0.1    H1 wk12_change_between_seq        30    0.3484   0.601   -0.606
+ fpdose_k0.1    H1         wk6_between_seq        30    0.2204   0.566   -0.745
+ fpdose_k0.1    H3        wk12_between_seq        45   -0.4643   0.589   -1.388
+ fpdose_k0.1    H3 wk12_change_between_seq        45   -0.4683   0.541   -1.364
+ fpdose_k0.1    H3         wk6_between_seq        45    0.3159   0.511   -0.483
+ fpdose_k0.1    H3        wk12_between_seq        30   -0.4783   0.652   -1.586
+ fpdose_k0.1    H3 wk12_change_between_seq        30   -0.4630   0.602   -1.443
+ fpdose_k0.1    H3         wk6_between_seq        30    0.2992   0.559   -0.677
+ linear_k0.1  null        wk12_between_seq        45    0.0180   0.447   -0.703
+ linear_k0.1  null wk12_change_between_seq        45    0.0166   0.376   -0.571
+ linear_k0.1  null         wk6_between_seq        45    0.0152   0.443   -0.694
+ linear_k0.1  null        wk12_between_seq        30   -0.0208   0.554   -0.906
+ linear_k0.1  null wk12_change_between_seq        30   -0.0137   0.468   -0.795
+ linear_k0.1  null         wk6_between_seq        30   -0.0232   0.545   -0.895
+ linear_k0.1    H1        wk12_between_seq        45    0.1782   0.629   -0.810
+ linear_k0.1    H1 wk12_change_between_seq        45    0.1742   0.587   -0.753
+ linear_k0.1    H1         wk6_between_seq        45    0.2546   0.489   -0.577
+ linear_k0.1    H1        wk12_between_seq        30    0.1615   0.686   -0.951
+ linear_k0.1    H1 wk12_change_between_seq        30    0.1768   0.670   -0.889
+ linear_k0.1    H1         wk6_between_seq        30    0.2376   0.561   -0.736
+ linear_k0.1    H3        wk12_between_seq        45   -0.4655   0.591   -1.438
+ linear_k0.1    H3 wk12_change_between_seq        45   -0.4695   0.548   -1.383
+ linear_k0.1    H3         wk6_between_seq        45    0.2899   0.493   -0.538
+ linear_k0.1    H3        wk12_between_seq        30   -0.4816   0.623   -1.492
+ linear_k0.1    H3 wk12_change_between_seq        30   -0.4663   0.597   -1.471
+ linear_k0.1    H3         wk6_between_seq        30    0.2727   0.563   -0.685
+ pred_q50 pred_q95 pred_skewness pred_excess_kurtosis
+  0.01454    0.761        0.0360             -0.28902
+  0.00835    0.649        0.1284              0.06718
+  0.02378    0.771        0.0477             -0.27812
+ -0.03213    0.896        0.0145             -0.12218
+ -0.00161    0.716       -0.1238              0.09029
+ -0.04317    0.883        0.0363             -0.13677
+  0.34147    1.370        0.1256             -0.06491
+  0.32467    1.335        0.2156             -0.00019
+  0.24183    1.045       -0.1160              0.03148
+  0.32084    1.398        0.0596              0.02970
+  0.33612    1.400        0.1368             -0.02008
+  0.24327    1.092       -0.1857              0.09318
+ -0.46253    0.501       -0.0120              0.01256
+ -0.45059    0.399       -0.0629             -0.10752
+  0.31711    1.137       -0.0249             -0.04113
+ -0.46005    0.557       -0.1045             -0.09934
+ -0.43287    0.518       -0.0344             -0.22090
+  0.30105    1.214       -0.1174             -0.04125
+  0.01454    0.761        0.0360             -0.28902
+  0.00835    0.649        0.1284              0.06718
+  0.02378    0.771        0.0477             -0.27812
+ -0.03213    0.896        0.0145             -0.12218
+ -0.00161    0.716       -0.1238              0.09029
+ -0.04317    0.883        0.0363             -0.13677
+  0.18323    1.184        0.0591             -0.09416
+  0.18341    1.172        0.1016             -0.05522
+  0.27686    1.049       -0.1794              0.19140
+  0.15495    1.295        0.0796             -0.08994
+  0.16053    1.303        0.1556             -0.17327
+  0.24488    1.103       -0.2199              0.22295
+ -0.44781    0.456       -0.0295             -0.17809
+ -0.46158    0.389       -0.1030             -0.09609
+  0.29155    1.079       -0.2416              0.07521
+ -0.45570    0.517       -0.0573             -0.19473
+ -0.46794    0.521       -0.0382             -0.17490
+  0.29078    1.212       -0.1445             -0.02297
+predictive skewness over all rows: -0.524 to 0.216; excess kurtosis -0.289 to 3.904
+    scenario class p_nonincreasing p_increasing p_peak_at_1.5 p_flat p_other
+ fpdose_k0.1  null           1.000            0         0.000      1   0.000
+ fpdose_k0.1    H1           0.948            0         0.948      0   0.052
+ fpdose_k0.1    H3           0.000            1         0.000      0   0.000
+ linear_k0.1  null           1.000            0         0.000      1   0.000
+ linear_k0.1    H1           0.964            0         0.964      0   0.036
+ linear_k0.1    H3           0.000            1         0.000      0   0.000
+                                      step minutes
+                  fpdose_k0.1 input checks  0.2980
+ fpdose_k0.1 time-resolved profiles (once)  0.1217
+           fpdose_k0.1 UQ predictive draws  0.2719
+                  fpdose_k0.1 UAB ordering  0.0851
+                  linear_k0.1 input checks  0.2460
+ linear_k0.1 time-resolved profiles (once)  0.1397
+           linear_k0.1 UQ predictive draws  0.2639
+                  linear_k0.1 UAB ordering  0.0813
+16 run time 1.6 min on 10 worker(s); bundle written to output/prospective.

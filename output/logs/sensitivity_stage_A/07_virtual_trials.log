@@ -1,6 +1,6 @@
   hypothesis net_effect_pp threshold_pp eligible
 1         H0  0.000000e+00          0.5    FALSE
-2         H1  1.163663e+01          0.5     TRUE
+2         H1  1.347650e+01          0.5     TRUE
 3         H2  1.172742e-04          0.5    FALSE
 4         H3  9.620638e+00          0.5     TRUE
                                                      power_role
@@ -8,7 +8,7 @@
 2                          assurance (posterior-averaged power)
 3 not run: net effect 0.000117 pp is below the 0.5 pp threshold
 4                          assurance (posterior-averaged power)
-script 07 simulations on 10 worker(s): virtual trials 21.8 min, power 0.0 min, total 21.8 min
+script 07 simulations on 10 worker(s): virtual trials 19.8 min, power 0.0 min, total 19.8 min
    hypothesis  trial cut_pct obs_diff pred_diff_median pp_prob_counts_joint
 1          H0  final      15   0.1106         0.000000             2.47e-03
 2          H0  final      30   0.1482         0.003673             1.65e-03
@@ -16,12 +16,12 @@ script 07 simulations on 10 worker(s): virtual trials 21.8 min, power 0.0 min, t
 4          H0 innova      15  -0.0951        -0.000434             6.27e-04
 5          H0 innova      30  -0.0773        -0.001303             2.23e-03
 6          H0 innova      50  -0.0195         0.003474             4.75e-03
-7          H1  final      15   0.1106         0.195102             2.06e-03
-8          H1  final      30   0.1482         0.088163             4.58e-03
-9          H1  final      50   0.1049         0.025714             7.86e-03
-10         H1 innova      15  -0.0951         0.249674             6.88e-05
-11         H1 innova      30  -0.0773         0.101607             4.21e-04
-12         H1 innova      50  -0.0195         0.031698             1.13e-03
+7          H1  final      15   0.1106         0.273469             1.52e-03
+8          H1  final      30   0.1482         0.128571             4.67e-03
+9          H1  final      50   0.1049         0.044082             8.59e-03
+10         H1 innova      15  -0.0951         0.294833             3.65e-05
+11         H1 innova      30  -0.0773         0.121146             2.64e-04
+12         H1 innova      50  -0.0195         0.046027             7.70e-04
 13         H2  final      15   0.1106         0.000000             2.46e-03
 14         H2  final      30   0.1482         0.003673             1.60e-03
 15         H2  final      50   0.1049         0.002041             3.64e-03
@@ -41,12 +41,12 @@ script 07 simulations on 10 worker(s): virtual trials 21.8 min, power 0.0 min, t
 4               0.8360        0.3296              0.326
 5               0.8139        0.3761              0.388
 6               0.6344        0.7409              1.000
-7               0.7002        0.6038              0.317
-8               0.3284        0.6568              0.139
-9               0.1995        0.3991              0.211
-10              0.9824        0.0352              0.326
-11              0.9442        0.1123              0.388
-12              0.7640        0.4745              1.000
+7               0.8085        0.3857              0.317
+8               0.4545        0.9089              0.139
+9               0.2527        0.5054              0.211
+10              0.9884        0.0233              0.326
+11              0.9571        0.0863              0.388
+12              0.7821        0.4374              1.000
 13              0.1290        0.2580              0.317
 14              0.0492        0.0984              0.139
 15              0.0756        0.1512              0.211

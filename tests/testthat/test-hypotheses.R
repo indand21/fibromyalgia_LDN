@@ -321,3 +321,215 @@ test_that("bruun_ed gives EDx for an interior peak and NA with a reason at eithe
   expect_true(is.na(l$ED50) && is.na(l$ED95)); expect_match(l$ed_note, "not estimable")
   z <- bruun_ed(doses, rep(0, 7)); expect_true(is.na(z$ED95)); expect_match(z$ed_note, "no effect")
 })
+
+# ---- R5 D10 (Task 12): the training-crossover likelihood for Younger 2013 ----
+xo_pkp <- pk_default()
+xo_bp <- scale_binding(binding_params(0.47, 2.12, 21, 2, 2, kpuu_BN = 0.1), 0.3, 0.00116)
+xo_fx <- list(IC50_TLR4 = 1000, Kd_OGFr = NA)
+# Younger 2013 rows as efficacy_training.csv records them, but with SHORT conditions (placebo 7 and LDN 14 days instead of
+# 28 and 84) so that the time-resolved sequence profiles take seconds; the crossover design is built from these rows.
+xo_arms <- data.frame(trial = "younger2013", arm = c("placebo", "ldn_4.5mg"), schedule = c("0:0", "0:4.5"), day = c(7, 14),
+                      outcome = "pct_reduction", baseline_nrs = 50.8, mean = c(18, 28.8), se = c(5.26, 4.53))
+.xo <- new.env()
+xo_fixture <- function() {                           # design and profiles, computed once for the whole file
+  if (is.null(.xo$prof)) { .xo$design <- younger2013_crossover_design(xo_arms)
+                           .xo$prof <- crossover_profiles(.xo$design, xo_pkp, xo_bp) }
+  list(design = .xo$design, prof = .xo$prof)
+}
+xo_par <- function(h) {
+  p <- init_par(h, "younger2013"); p[["log_sigma_rel"]] <- log(0.03)
+  if (h != "H0") p[["logit_Emax"]] <- logit(0.5)
+  if (h == "H1") { p[["log_kA"]] <- log(0.05); p[["log_gamma"]] <- 0 }
+  if (h == "H3") p[["log10_Kd_OGFr"]] <- -1
+  p
+}
+xo_ll <- function(p, h, a = xo_arms, ...) log_lik_arms(p, h, a, flat, xo_fx, training_model = "crossover", pkp = xo_pkp,
+                                                       bp = xo_bp, profiles = xo_fixture()$prof, ...)
+# The brief's definition of the predicted endpoints: the population mean of simulate_crossover() with n = 1 and zero omegas
+# and sd_res, each condition's final-3-day mean as percent reduction from the baseline (day-0) assessment, averaged over the
+# two sequences. Run on its own pinned stream so the test does not touch the global RNG.
+xo_sim_endpoints <- function(h, p) {
+  x <- xo_fixture()
+  s <- with_mt_seed(1, simulate_crossover(h, theta_from(p, h, xo_fx), x$design, xo_pkp, xo_bp, pmax_trial(p, "younger2013"),
+                                          n_per_seq = 1, omega_p = 0, omega_e = 0, base_mean = 5, base_sd = 1.5, sd_res = 0,
+                                          profiles = x$prof))
+  base <- s[s$kind == "assessment" & s$label == "baseline", ]
+  ce <- s[s$kind == "condition_end", ]
+  pct <- 100 * (1 - ce$pain / base$pain[match(ce$subject, base$subject)])
+  tapply(pct, ce$label, mean)
+}
+loo_ref_S <- function(r, S) vapply(seq_along(r), function(i) {      # p(y_i | y_-i) by conditioning a dense MVN
+  m <- drop(S[i, -i] %*% solve(S[-i, -i], r[-i])); v <- S[i, i] - drop(S[i, -i] %*% solve(S[-i, -i], S[-i, i]))
+  stats::dnorm(r[i], m, sqrt(v), log = TRUE) }, 0)
+
+test_that("default training model is unchanged", {
+  fx <- list(IC50_TLR4 = 1000, Kd_OGFr = NA)
+  for (h in c("H0", "H1", "H2", "H3")) for (a in list(arms, xo_arms)) {
+    p <- init_par(h, unique(a$trial)); p[["log_sigma_rel"]] <- log(0.1)
+    for (pw in c(FALSE, TRUE)) {
+      v <- log_lik_arms(p, h, a, flat, fx, pointwise = pw)
+      expect_identical(log_lik_arms(p, h, a, flat, fx, pointwise = pw, training_model = "arms"), v)
+      # the arms model ignores the crossover-only arguments
+      expect_identical(log_lik_arms(p, h, a, flat, fx, pointwise = pw, training_model = "arms", rho = 0.9, pkp = xo_pkp,
+                                    bp = xo_bp), v)
+    }
+  }
+  expect_error(log_lik_arms(init_par("H0", "T"), "H0", arms, flat, fx, training_model = "parallel"), "training_model")
+})
+
+test_that("the crossover model with rho = 0 equals the sum of univariate terms for the same predicted means", {
+  p <- xo_par("H1"); p[["log_sigma_rel"]] <- -Inf                   # no shared model residual
+  m <- xo_sim_endpoints("H1", p)
+  expect_equal(xo_ll(p, "H1", rho = 0), sum(stats::dnorm(xo_arms$mean, m[xo_arms$arm], xo_arms$se, log = TRUE)), tolerance = 1e-10)
+  # with the shared residual, rho = 0 gives the arms model's own trial term (shared_resid_loglik) at the crossover means
+  p[["log_sigma_rel"]] <- log(0.05); u <- 0.05 * outcome_shift(xo_arms$outcome, xo_arms$baseline_nrs)
+  expect_equal(xo_ll(p, "H1", rho = 0), shared_resid_loglik(xo_arms$mean - m[xo_arms$arm], xo_arms$se, u), tolerance = 1e-10)
+  expect_false(isTRUE(all.equal(xo_ll(p, "H1", rho = 0.5), xo_ll(p, "H1", rho = 0))))
+})
+
+test_that("the crossover predicted placebo endpoint differs between sequences when H1 adaptation carries over", {
+  x <- xo_fixture()
+  p1 <- xo_par("H1"); p1[["log_kpbo"]] <- log(20)                 # placebo response saturated (exp(-20 t)) from day 1 on
+  p0 <- p1[names(xo_par("H0"))]                                   # the same placebo and disease parameters, no drug
+  e1 <- younger2013_crossover_endpoints(p1, "H1", xo_fx, x$design, x$prof)
+  e0 <- younger2013_crossover_endpoints(p0, "H0", xo_fx, x$design, x$prof)
+  bs1 <- e1$by_sequence; bs0 <- e0$by_sequence
+  expect_equal(bs0["ldn_first", "placebo"], bs0["placebo_first", "placebo"], tolerance = 1e-12)   # H0: nothing carries over
+  expect_equal(bs1["placebo_first", "placebo"], bs0["placebo_first", "placebo"], tolerance = 1e-12) # no drug before placebo
+  expect_gt(bs1["ldn_first", "placebo"] - bs1["placebo_first", "placebo"], 1)   # H1 adaptation carries into placebo (> 1 point)
+  expect_equal(e1$endpoint[["placebo"]], mean(bs1[, "placebo"]))                 # the endpoint weights the sequences equally
+  expect_equal(e1$endpoint[["ldn_4.5mg"]], mean(bs1[, "ldn_4.5mg"]))
+})
+
+test_that("the crossover endpoints are the population mean of simulate_crossover with n = 1 and no variability", {
+  x <- xo_fixture()
+  for (h in c("H0", "H1", "H2", "H3")) {
+    p <- xo_par(h); m <- xo_sim_endpoints(h, p)
+    e <- younger2013_crossover_endpoints(p, h, xo_fx, x$design, x$prof)$endpoint
+    expect_setequal(names(e), c("placebo", "ldn_4.5mg"))
+    expect_equal(e[names(m)], c(m), tolerance = 1e-10, info = h)
+  }
+})
+
+test_that("younger2013_crossover_design builds both sequences from the efficacy_training.csv rows", {
+  a <- read_dataset(file.path("..", "..", "data", "training", "efficacy_training.csv"))
+  d <- younger2013_crossover_design(a)
+  expect_setequal(setdiff(names(d), c("window", "assessments")), c("placebo_first", "ldn_first"))
+  expect_equal(d$placebo_first$schedule, "0:0;28:4.5"); expect_equal(d$ldn_first$schedule, "0:4.5;84:0")
+  expect_equal(d$placebo_first$periods$condition, c("placebo", "ldn_4.5mg")); expect_equal(d$placebo_first$periods$end_day, c(28, 112))
+  expect_equal(d$ldn_first$periods$condition, c("ldn_4.5mg", "placebo")); expect_equal(d$ldn_first$periods$end_day, c(84, 112))
+  expect_equal(d$window, 3)
+  expect_equal(d$assessments$day, 0); expect_equal(d$assessments$window_days, 14)   # the 14-day no-capsule baseline
+  y <- a[a$trial == "younger2013", ]
+  expect_error(younger2013_crossover_design(y[1, ]), "exactly one")
+  expect_error(younger2013_crossover_design(transform(y, outcome = "change_nrs")), "pct_reduction")
+  bad <- y; bad$schedule[bad$arm == "placebo"] <- "0:1"
+  expect_error(younger2013_crossover_design(bad), "placebo")
+  # the likelihood's remembered design is the built one, and follows any change in the Younger 2013 rows
+  expect_identical(younger2013_design_cached(a), d)
+  longer <- a; longer$day[longer$trial == "younger2013" & longer$arm == "placebo"] <- 35
+  expect_equal(younger2013_design_cached(longer)$placebo_first$periods$end_day, c(35, 119))
+  expect_identical(younger2013_design_cached(a), d)
+  expect_error(younger2013_design_cached(bad), "placebo")
+  expect_error(younger2013_design_cached(a[a$trial != "younger2013", ]), "exactly one Younger 2013")   # no rows: the builder's message
+})
+
+test_that("precomputed sequence profiles give the same likelihood as profiles computed inside the call (R15)", {
+  p <- xo_par("H1")
+  inside <- function(pw) log_lik_arms(p, "H1", xo_arms, flat, xo_fx, pointwise = pw, training_model = "crossover",
+                                      pkp = xo_pkp, bp = xo_bp, profiles = NULL)
+  expect_identical(inside(FALSE), xo_ll(p, "H1"))
+  expect_identical(inside(TRUE), xo_ll(p, "H1", pointwise = TRUE))
+})
+
+test_that("the crossover likelihood is a deterministic function of par and draws no random numbers", {
+  for (h in c("H0", "H1", "H3")) {
+    p <- xo_par(h)
+    set.seed(20261106); s0 <- .Random.seed
+    v1 <- xo_ll(p, h); expect_identical(.Random.seed, s0)
+    v2 <- xo_ll(p, h); expect_identical(v2, v1)
+    w1 <- xo_ll(p, h, pointwise = TRUE); expect_identical(.Random.seed, s0)
+    expect_identical(xo_ll(p, h, pointwise = TRUE), w1)
+    expect_true(is.finite(v1) && all(is.finite(w1)))
+  }
+})
+
+test_that("crossover pointwise terms are the leave-one-out conditionals of the correlated pair, one per arm", {
+  x <- xo_fixture(); p <- xo_par("H1"); p[["log_sigma_rel"]] <- log(0.05)
+  e <- younger2013_crossover_endpoints(p, "H1", xo_fx, x$design, x$prof)$endpoint
+  r <- unname(xo_arms$mean - e[xo_arms$arm]); u <- 0.05 * outcome_shift(xo_arms$outcome, xo_arms$baseline_nrs)
+  S <- matrix(c(1, 0.5, 0.5, 1), 2) * tcrossprod(xo_arms$se) + tcrossprod(u)   # sampling correlation + shared residual
+  pw <- xo_ll(p, "H1", pointwise = TRUE, rho = 0.5)
+  expect_length(pw, nrow(xo_arms))
+  expect_equal(pw, loo_ref_S(r, S), tolerance = 1e-10)
+  expect_equal(xo_ll(p, "H1", rho = 0.5), dense_mvn(r, S), tolerance = 1e-10)
+  expect_equal(xo_ll(p, "H1", pointwise = TRUE, rho = 0), shared_resid_loglik_pointwise(r, xo_arms$se, u), tolerance = 1e-10)
+  expect_equal(xo_ll(p, "H1", a = xo_arms[2:1, ], pointwise = TRUE, rho = 0.5), rev(pw), tolerance = 1e-12)
+})
+
+test_that("under the crossover model the other training trials keep their arms-model terms", {
+  other <- transform(arms, trial = "T")
+  both <- rbind(xo_arms, other)
+  p <- c(xo_par("H1"), eta_T = 0.2)
+  expect_equal(xo_ll(p, "H1", a = both), xo_ll(p, "H1") + log_lik_arms(p, "H1", other, flat, xo_fx), tolerance = 1e-12)
+  pw <- xo_ll(p, "H1", a = both, pointwise = TRUE)
+  expect_equal(pw[1:2], xo_ll(p, "H1", pointwise = TRUE))
+  expect_equal(pw[3:4], log_lik_arms(p, "H1", other, flat, xo_fx, pointwise = TRUE))
+})
+
+test_that("the crossover model refuses missing PK or binding parameters, a bad rho, foreign profiles and a missing pair", {
+  x <- xo_fixture(); p <- xo_par("H1")
+  xo <- function(a = xo_arms, pkp = xo_pkp, bp = xo_bp, ...) log_lik_arms(p, "H1", a, flat, xo_fx, training_model = "crossover",
+                                                                        pkp = pkp, bp = bp, ...)
+  expect_error(xo(pkp = NULL, profiles = x$prof), "pkp")
+  expect_error(xo(bp = NULL, profiles = x$prof), "bp")
+  expect_error(xo(profiles = x$prof, rho = 1), "rho")
+  expect_error(xo(bp = utils::modifyList(xo_bp, list(Kd_NTX = 2 * xo_bp$Kd_NTX)), profiles = x$prof), "other PK or binding parameters")
+  expect_error(xo(a = transform(arms, trial = "T"), profiles = x$prof), "Younger 2013")
+})
+
+test_that("training_loo scores the training likelihood it is given", {
+  x <- xo_fixture(); p <- xo_par("H0")
+  set.seed(8); dr <- t(replicate(40, p + stats::rnorm(length(p), 0, 0.05)))
+  f <- list(draws = dr, chain = rep(1:2, each = 20))
+  args <- list(training_model = "crossover", rho = 0.5, pkp = xo_pkp, bp = xo_bp, profiles = x$prof)
+  r <- suppressWarnings(do.call(training_loo, c(list(f, "H0", xo_arms, flat, xo_fx, n_keep = 40), args)))
+  ll <- do.call(rbind, lapply(1:40, function(i)
+    do.call(log_lik_arms, c(list(dr[i, ], "H0", xo_arms, flat, xo_fx, pointwise = TRUE), args))))
+  lo <- suppressWarnings(loo::loo(ll, r_eff = loo::relative_eff(exp(ll), chain_id = f$chain)))
+  expect_equal(r$elpd_loo, lo$estimates["elpd_loo", 1])
+  r0 <- suppressWarnings(training_loo(f, "H0", xo_arms, flat, xo_fx, n_keep = 40))      # the arms model scores differently
+  expect_false(isTRUE(all.equal(r$elpd_loo, r0$elpd_loo)))
+})
+
+test_that("training_model_from_env accepts arms (the default) and crossover and stops on anything else", {
+  expect_equal(training_model_from_env("arms"), "arms"); expect_equal(training_model_from_env("crossover"), "crossover")
+  for (v in list("", "Crossover", "parallel", NA_character_, c("arms", "crossover")))
+    expect_error(training_model_from_env(v), "V5_TRAINING_MODEL must be", info = paste(v, collapse = ","))
+  old <- Sys.getenv("V5_TRAINING_MODEL", unset = NA)
+  on.exit(if (is.na(old)) Sys.unsetenv("V5_TRAINING_MODEL") else Sys.setenv(V5_TRAINING_MODEL = old), add = TRUE)
+  Sys.unsetenv("V5_TRAINING_MODEL"); expect_equal(training_model_from_env(), "arms")
+  Sys.setenv(V5_TRAINING_MODEL = "crossover"); expect_equal(training_model_from_env(), "crossover")
+})
+
+test_that("script 04 stops on a V5_TRAINING_MODEL other than arms or crossover, before reading any input", {
+  repo <- normalizePath(file.path("..", ".."), winslash = "/")
+  root <- normalizePath(tempfile("s04_"), winslash = "/", mustWork = FALSE); dir.create(file.path(root, "scripts"), recursive = TRUE)
+  file.copy(file.path(repo, "R"), root, recursive = TRUE)
+  file.copy(file.path(repo, "scripts", "04_fit_hypotheses.R"), file.path(root, "scripts"))
+  log <- file.path(root, "s04.log")
+  r <- run_step("04_fit_hypotheses.R", root, log, env = c(V5_TRAINING_MODEL = "parallel"))
+  txt <- paste(readLines(log, warn = FALSE), collapse = "\n")
+  expect_false(r$status == 0L)
+  expect_match(txt, "V5_TRAINING_MODEL must be one of 'arms', 'crossover' (got 'parallel')", fixed = TRUE)
+  expect_false(grepl("binding_stage.txt", txt, fixed = TRUE))                    # it stopped before looking for any input
+})
+
+test_that("mcmc_diagnostics_table records the training likelihood of every chain", {
+  mk <- function(h, tm) list(hyp = h, accept = c(0.2, 0.25), training_model = tm,
+                             summary = data.frame(ess_bulk = c(500, 800), rhat = c(1.01, 1.002)))
+  d <- mcmc_diagnostics_table(list(H0 = mk("H0", "crossover"), H1 = mk("H1", "crossover")))
+  expect_equal(names(d), c("hypothesis", "chain", "acceptance_rate", "min_ess_bulk", "max_rhat", "training_model"))
+  expect_equal(d$training_model, rep("crossover", 4)); expect_equal(d$chain, c(1, 2, 1, 2)); expect_equal(d$min_ess_bulk, rep(500, 4))
+  expect_error(mcmc_diagnostics_table(list(H0 = mk("H0", NULL))), "training_model")
+})

@@ -1,0 +1,10 @@
+R4 primary run (2026-10-08): the earlier primary analysis.
+Configuration: dose-dependent first-pass PK (fp_dose, fitted with the Bested 2023 low-dose data), full brain access of
+6-beta-naltrexol (kpuu_BN = 1), adopted binding stage J; sensitivity passes for binding stages A2 and A.
+Code: run at HEAD 1e7836c; outputs committed at 80cf705 ("results: R4 clean run outputs").
+Contents: results/ holds the CSV and TXT files of that run's output/results only, including sensitivity_stage_A/,
+sensitivity_stage_A2/ and sensitivity_summary.csv. Excluded: every .rds file and virtual_trials.csv (632 MB); the
+sampled subset virtual_trials_sample.csv is kept.
+Purpose (R5 ruling R18): keeps the R4 stage A and A2 held-out rows reproducible for the provenance table
+(R/evidence.R) after the R5 clean run replaced output/. The full R4 outputs (results, figures, logs) were moved to
+../_archive/r4_outputs_20261210_103328/ on 2026-12-10.

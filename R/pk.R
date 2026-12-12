@@ -414,7 +414,8 @@ pk_model_line <- function(fit, hs = pk_hessian_summary(fit)) {
 
 # Every PK output that downstream scripts read is written from ONE fit object here (review C3): pk_fit.rds,
 # pk_fit_table.csv, pk_fit_vs_obs.csv, pk_hessian.csv and pk_fit_notes.txt (model line first, then `notes`).
-pk_write_outputs <- function(fit, obs, dir, notes = character(0)) {
+# `suffix` (R5 D3) goes before each extension ("_linear" -> pk_fit_linear.rds, pk_fit_table_linear.csv, ...).
+pk_write_outputs <- function(fit, obs, dir, notes = character(0), suffix = "") {
   hs <- if (is.null(fit$hessian_summary)) pk_hessian_summary(fit) else fit$hessian_summary
   pred <- pk_predict_stats(fit$par, obs)
   vo <- obs; vo$pred <- pred; vo$fold <- pred / obs$mean; vo$in_objective <- TRUE
@@ -423,11 +424,11 @@ pk_write_outputs <- function(fit, obs, dir, notes = character(0)) {
   hsi <- fit$hessian_summary_initial
   eig <- rbind(if (!is.null(hsi)) data.frame(fit = "initial (before the identifiability gate)", eigenvalue = hsi$eigen, positive_definite = hsi$pd),
                data.frame(fit = "final", eigenvalue = hs$eigen, positive_definite = hs$pd))
-  saveRDS(fit, file.path(dir, "pk_fit.rds"))
-  utils::write.csv(pk_param_table(fit, hs), file.path(dir, "pk_fit_table.csv"), row.names = FALSE)
-  utils::write.csv(vo, file.path(dir, "pk_fit_vs_obs.csv"), row.names = FALSE)
-  utils::write.csv(eig, file.path(dir, "pk_hessian.csv"), row.names = FALSE)
-  writeLines(c(pk_model_line(fit, hs), notes), file.path(dir, "pk_fit_notes.txt"))
+  saveRDS(fit, file.path(dir, paste0("pk_fit", suffix, ".rds")))
+  utils::write.csv(pk_param_table(fit, hs), file.path(dir, paste0("pk_fit_table", suffix, ".csv")), row.names = FALSE)
+  utils::write.csv(vo, file.path(dir, paste0("pk_fit_vs_obs", suffix, ".csv")), row.names = FALSE)
+  utils::write.csv(eig, file.path(dir, paste0("pk_hessian", suffix, ".csv")), row.names = FALSE)
+  writeLines(c(pk_model_line(fit, hs), notes), file.path(dir, paste0("pk_fit_notes", suffix, ".txt")))
   invisible(vo)
 }
 

@@ -1,0 +1,2 @@
+"hypothesis","factor","n_iter","n_burn","failing_before","min_ess_bulk_before","max_rhat_before","passes_after","minutes"
+"H1",2,120000,60000,"log_tau",276.120687055904,1.01631419750068,TRUE,13.0458647171656

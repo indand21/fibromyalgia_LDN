@@ -4,14 +4,30 @@ Every CSV carries `source`, `location` and `verified` columns and is validated b
 `tests/testthat/test-data.R` through `read_dataset()` in `R/data_io.R`.
 
 `verified` values: `yes` = the number was read in the primary source; `secondary` = taken
-from a review or digitized from a figure; `digitised` = read off a figure of the primary source
-by a stated method (R4 fix round 1, Bested 2023 Figure 4; method in `location`); `no` = uncertain.
+from a review or digitized from a figure, or (R5) from another document that describes the study, such as
+a patent by its authors (named in `source`); `digitised` = read off a figure of the primary source
+by a stated method (R4 fix round 1, Bested 2023 Figure 4; method in `location`); `no` = uncertain;
+`assumption` = a modeling choice with no source value to verify (R5; `rationale` states the reasoning,
+`source` reads "Modeling assumption (this study)", and `location` names any publication that informed it);
+`abstract` = read in the source's abstract because no full text exists or could be obtained (R5; a congress
+abstract, or a closed-access paper whose full text was not available). An `abstract` row is weaker
+evidence than a `yes` row, and an analysis restricted to full reports drops it.
 Missing values are `NA`.
 No field contains the `#` character (it would truncate a row, because `read_dataset()`
 calls `read.csv(comment.char = "#")`), and every row has a non-empty `location`.
 
 Arm naming is `placebo` for placebo arms and `ldn_<dose>mg` for active arms. `schedule`
 strings use `startday:dose;startday:dose` with strictly increasing start days beginning at 0.
+
+## License
+
+The curated data in this folder (every CSV file and this README) are licensed under the Creative Commons
+Attribution 4.0 International License (CC BY 4.0); see `LICENSE-data` in the repository root. The code that
+reads them is under the MIT License (`LICENSE`). The values are summary statistics extracted from published
+studies, and each row names its source and the location in that source. The license covers the curation,
+the compilation and the provenance annotations; it grants no right in the cited publications, which remain
+under their publishers' terms. Please cite the original studies as well as this repository (see "How to
+cite" in the root `README.md`) when you use their values.
 
 ---
 
@@ -393,3 +409,352 @@ These items were searched for and are deliberately absent rather than estimated.
     column of `test/pet_occupancy.csv`.
 12. **A within-subject correlation or SE of change for INNOVA**, without which no standard
     error can be attached to the derived `change_nrs` rows.
+13. **R5 curation (Task 4) gaps**, each `NA` in its file and explained in the sections below:
+    the full text of Yancey-Wrona 2011 (closed access); the per-dose `n` of that study; the
+    VAS recall window of de Paula 2023 and Abou-Raya 2013; the number analyzed at 24 weeks
+    and the rater of the Abou-Raya VAS; a patient-level baseline SD for Bested 2023; the UQ
+    trial protocol; and the order and duration of the UAB dose levels. The pooled Bested
+    baseline mean is no longer a gap: it is derived from Table 7 (Ruling R16a, added at
+    review 2026-11; see the Bested section below).
+
+## params/model_options.csv (R5)
+
+Modeling options read by `read_model_options()` (`R/options.R`) through `read_dataset()`. Columns: `key`, `value`,
+`unit`, `rationale`, `source`, `location`, `verified`. Values are numeric; `;`-separated values become vectors.
+
+* `kpuu_bn_reference` (0.1) is the unbound brain-to-plasma partition of 6-beta-naltrexol used by scripts 02 and 03.
+  In mice, naltrexone was 5- to 13-fold more potent than 6-beta-naltrexol in blocking a CNS effect while the two were
+  nearly equipotent peripherally, about 10-fold peripheral selectivity (Yancey-Wrona 2009, Life Sci 85:413-420,
+  PMID 19583969, abstract "Key findings"). `binding_params()` defaults to `kpuu_BN = 1` (free entry), so code that
+  does not pass it behaves as before.
+* The `central_exclusion_*` rows rest on Yancey-Wrona 2011 (Pain Med 12:1727-1737, PMID 22123184, abstract
+  "Results"): in 10 healthy men, intravenous 6-beta-naltrexol up to 20 mg (30-min infusion) had no effect on
+  morphine-induced analgesia or pupil constriction.
+  * **Dose and infusion duration** (20 mg, 0.5 h): read in that abstract only, because the paper is closed
+    access (`verified = abstract`; R5 Task 4 fix round 1, previously `yes`). US patent 8748448 B2 Example 8
+    corroborates both; see `params/central_exclusion.csv`.
+  * **Window** (`central_exclusion_window_h`, 1-2 h after the start of the infusion; Ruling R6, 2026-11): the
+    criterion mimics the experiment's actual test times. Pupil and cold pressor tests were made at 1 h and 2 h
+    after the dose, and morphine was given within 5 min of the infusion start (patent Example 8 and FIG. 21A/21B;
+    `verified = secondary`).
+  * **Sensitivity window** (`central_exclusion_window_h_sensitivity`, 0.5-6 h): the placeholder pre-stated in
+    design spec D2 before the test times were found, kept as a sensitivity (`verified = assumption`).
+  * **Threshold** (0.5, a dose ratio of 2): a modeling assumption (`verified = assumption`).
+* `depaula_rho` (0.5, with 0.3 and 0.7 as sensitivities) is the assumed correlation between an arm's day-1
+  (baseline) and day-21 VAS in the de Paula 2023 **parallel** trial. It is used to derive the SE of each arm's
+  change from the reported SEs (design spec D8). The rationale wording "crossover reconstruction" was corrected
+  in R5 Task 4 fix round 1; the value is unchanged.
+
+## params/central_exclusion.csv (R5, 8 rows)
+
+The human evidence behind the central-exclusion check of 6-beta-naltrexol (BN) brain access (design spec D2).
+The simulated dose, infusion time, threshold and window that the code uses live in `params/model_options.csv`;
+this file records what the study itself reported. Columns: `study, analyte, route, dose_mg, infusion_h, n,
+outcome, result, test_times_h, source, location, verified`. Every row describes one study, Yancey-Wrona 2011
+(Pain Med 12(12):1727-1737; PMID 22123184; DOI 10.1111/j.1526-4637.2011.01279.x).
+
+* **Abstract rows (3, `verified = abstract`).** The paper is closed access. It is not in PubMed Central, and
+  Unpaywall, OpenAlex and Semantic Scholar list no open copy, so the full text was not obtained. From the
+  abstract:
+  * ten healthy, opioid-naive men took part in a randomized, double-blind, placebo-controlled five-way crossover;
+  * BN was given intravenously over 30 min;
+  * doses up to 20 mg had no effect on morphine-induced analgesia (cold pressor test) or pupil constriction;
+  * morphine-induced slowing of gastrointestinal transit was blocked, with an ED50 of about 3 mg.
+
+  `dose_mg` is 20 (the highest dose tested) on the two CNS rows. It is `NA` on the gastrointestinal row, whose
+  3 mg is an ED50, not a tested dose. `n` is the 10 enrolled; the abstract does not give the number analyzed per
+  dose.
+* **Per-dose rows (5, `verified = secondary`).** The abstract lists neither the doses nor the times of the CNS
+  tests. Both come from US patent 8748448 B2 (2014; assignee AIKO Biotechnology). Its inventors (Sadee,
+  Bilsky and Yancey-Wrona) are three of the paper's authors, and its Example 8 describes the same
+  exploratory-IND study and cites the Pain Med paper for details. It reports:
+  * placebo or BN hydrochloride 1, 3, 10 and 20 mg, infused IV over 30 min;
+  * morphine sulfate 10 mg IV over 60 s, given within 5 min after the start of the BN infusion;
+  * sessions at least 72 h apart;
+  * pupil size (FIG. 21A) and cold pressor immersion time (FIG. 21B), each plotted at 1 h and 2 h after the dose
+    (`test_times_h = 1;2`). The patent does not define "the dose" more precisely; morphine and the BN infusion
+    started within 5 min of each other. These test times set the primary central-exclusion window,
+    `central_exclusion_window_h = 1;2` in `params/model_options.csv` (Ruling R6).
+
+  `n` is `NA` on these rows. The patent says that five male subjects "each received five sequential
+  administrations" and refers to Groups 1 and 2, which leaves the number per dose unclear. The rows are a
+  patent's account, not the paper's, hence `secondary`. The bar heights in FIGS. 20 and 21 were not digitized.
+* **Not curated as a row:** the abstract's BN terminal plasma elimination half-life after IV dosing,
+  11.1 ± 2.4 h (the dispersion type is not stated). It is a check on the model's metabolite disposition.
+  The patent's reference to the paper gives the author list of Yancey-Wrona 2009 (Life Sci) by mistake, but its
+  study description matches the abstract on the half-life, the ED50 and the 20 mg null.
+
+## test/extended_trials.csv (R5, 14 rows)
+
+Supplementary held-out efficacy tests (design spec D8). The file is read only through `read_test_data()`,
+after stage B is frozen (script 06b). The primary held-out test, `trials_test.csv`, is unchanged.
+
+**Column conventions:**
+
+* **Columns.** `trial, arm, design, schedule, day, endpoint, estimand, scale, baseline_mean, baseline_sd,
+  mean, sd, se, lo95, hi95, n, period_days, washout_days, endpoint_window_days, sequence, role, source,
+  location, verified`.
+* **`sd`** was added to the planned list. Abou-Raya reports arm SDs and Bested reports the SD of the
+  within-patient differences, and neither belongs in `se`.
+* **`mean`** holds the reported point estimate that `estimand` names; on one Bested row it is a median.
+* **Dispersions.** `sd`, `se`, `lo95` and `hi95` are reported values and are never derived here; an
+  unreported one is `NA`. Where an analysis needs a derived value, it states it:
+  * de Paula: SD = SE × √n;
+  * Abou-Raya: SE = SD / √n, which assumes no dropout (see below).
+* **`endpoint`** is `pain_level` (an arm's mean pain score on `day`, not a change) or `within_diff` (a
+  crossover within-patient contrast).
+* **`schedule`** is the arm's dosing schedule from its own day 0. For Bested it is the schedule of the LDN
+  condition within its period. The two Bested sequences follow from `period_days` and `washout_days`, with
+  day 0 the first dosing day: LDN-first `0:4.5;21:0` and placebo-first `0:0;35:4.5`.
+* **`scale`** is `0-10`, `0-100` or `0-30`. `0-30` is Bested's summed pain intensity rating (SPIR), which the
+  paper reports only on its own scale; dividing by 3 gives the mean of its three 0-10 ratings. The plan
+  anticipated only `0-10` and `0-100`, so `0-30` is a deliberate addition.
+  * **Mapping assumption (Ruling R5):** SPIR/3 is treated as a 0-10 NRS.
+  * It is in fact an average of three activity-specific 24-h ratings (rest, personal hygiene, daily
+    activities), not a 7-day average pain score.
+* **`role`** has three values:
+  * `extended`: de Paula, and the scored Bested mean row;
+  * `sensitivity_only`: Abou-Raya, which is abstract-only (the D8 rule);
+  * `descriptive_only`: the Bested median row, which is reported but never scored (Ruling R4).
+* **`sequence`** is `pooled` for an estimand over both crossover sequences and `NA` for parallel trials.
+* **Sign.** A lower score is less pain on every scale. The Bested contrast is LDN minus placebo, so a negative
+  value favors LDN.
+
+**de Paula 2023 (8 rows, `verified = yes`).** Braz J Anesthesiol 73(4):409-417 (PMID 35988815; DOI
+10.1016/j.bjane.2022.08.003; NCT04502251), open access (PMC10362456).
+
+* **Design:** a 2 × 2 factorial parallel trial in women. LDN 4.5 mg (compounded capsules) or placebo was
+  given for 21 days, then for 5 more days combined with active or sham tDCS.
+* **Values:** Table 2 gives the VAS mean and SE per arm on days 1, 21 and 26. Its footnote reads "Data
+  presented as mean ± standard error".
+* **Timing (Figure 1):** day 1 is the baseline before the first capsule. Day 21 is "Before 1st tDCS session",
+  so up to day 21 every arm had received only LDN or placebo.
+* **`n`:** the number analyzed, from the Figure 2 flowchart (21, 22, 22 and 21). 92 were randomized, 23 per
+  arm, and 2, 1, 1 and 2 left for medical conditions, so this is a completer analysis.
+* **Scale:** the VAS anchors (0 to 10 cm) come from the NCT04502251 primary outcome; the paper states none.
+
+Not verified (`NA`):
+
+* `baseline_sd` and `sd`: the paper reports only SEs.
+* `endpoint_window_days`: the VAS recall period appears in neither the paper nor the registry.
+* Whether the day-21 capsule was taken before the day-21 assessment, which makes day 21 either 20 or 21 days
+  of dosing.
+
+Not curated:
+
+* The day-26 values, which come after tDCS. Mean (SE): LDN + tDCS 5.10 (0.61), LDN + sham 4.67 (0.58),
+  placebo + tDCS 4.41 (0.55), placebo + sham 5.00 (0.59).
+* The D8 observation, the pooled difference in mean change (LDN minus placebo) at day 21 with `depaula_rho`
+  in `model_options.csv`. It is computed downstream from these rows and not stored.
+
+Notes:
+
+* The LDN arms started higher: 7.05 and 6.67 against 6.14 and 6.23 for placebo.
+* Inclusion required VAS pain above 6 over the past 3 months.
+* The registered primary time frame is the change to day 26, after tDCS, so day 21 is a secondary,
+  pre-tDCS time point.
+* Table 2 gives within-arm Friedman tests over time only; no between-arm contrast of VAS is reported.
+
+**Bested 2023 (2 rows, `verified = yes`).** Pain Rep 8(4):e1080 (PMID 38226027; DOI
+10.1097/PR9.0000000000001080; EudraCT 2015-002972-26; NCT02806440), open access (PMC10789452).
+
+* **Design:**
+  * a randomized, double-blind, placebo-controlled crossover;
+  * 58 randomized (Figure 1): 30 to LDN-washout-placebo and 28 to placebo-washout-LDN;
+  * 52 completed per protocol, 26 per sequence.
+* **Periods:** 21 days each (Table 1: medication on days 1-21 and 36-56).
+* **Washout:** 14 days, ± 2 (Figure 2 caption and Table 1). No study drug was taken on days 22-35. The
+  abstract labels the washout phase "days 22-32", which BA2, the second baseline assessment on days 33-36,
+  follows.
+* **Pain instrument (section 2.8.2.2):** the summed pain intensity rating (SPIR).
+  * It sums three 11-point NRS ratings: pain at rest, during personal hygiene and during activities of daily
+    living (0 = no pain, 10 = worst possible pain).
+  * Each rating recalls the last 24 h, and the sum of the three ranges from 0 to 30.
+  * The period endpoint is the mean over the last 3 days of the period, days 19-21 and 54-56
+    (`endpoint_window_days = 3`).
+  * The period baseline is days -2, -1 and 1 for period 1, and days 34-36 for period 2.
+* **Estimand (Supplemental Digital Content 6):** per patient, (LDN OA − LDN BA) − (placebo OA − placebo BA).
+  This is the within-patient difference, LDN minus placebo, in the change from the period baseline.
+* **Table 6 values,** both for SPIR with n = 45:
+  * median −0.33 (IQR 6.33), 95% CI −2.17 to 0.92, Wilcoxon signed-rank P = 0.40. This is the primary
+    analysis, because normality was rejected. The CI method is not stated.
+  * mean −0.23 (SD 6.48), 95% CI −2.18 to 1.72, P = 0.24, which the paper reports "for completeness".
+
+  Both are curated, as separate rows told apart by `estimand`. They summarize the same 45 patients, so only
+  one may be scored.
+
+  **Scored estimand (Ruling R4):** the mean row (`role = extended`) is scored. The median row
+  (`role = descriptive_only`) is descriptive only, so Bested is never counted twice.
+
+  * **Conversion to 0-10 (Ruling R5):** the mean row is divided by 3, giving a mean of −0.077 with
+    SE = 6.48/√45/3 = 0.322. The paired 95% CI divided by 3 is −0.727 to 0.573.
+  * **Mapping assumption:** SPIR/3 is treated as a 0-10 NRS, although it averages three activity-specific
+    ratings rather than giving a 7-day average pain score.
+  * **Contrast:** the within-patient difference is LDN minus placebo, in change from each period's baseline,
+    so a negative value favors LDN.
+  * **Simulation windows (Ruling R16a):** script 06b reads a rating on paper day k, which recalls the last
+    24 h, as simulator day k − 1 (simulator day 0 is the pre-dose baseline). BA1 is then the pre-dose
+    baseline, OA1 days 18-20, BA2 days 33-35 and OA2 days 53-55.
+
+Reporting inconsistencies in the source (values stored as printed):
+
+* The mean, SD, n and CI agree with a paired t interval (−2.177 to 1.717), but the printed P = 0.24 does not;
+  a paired t test gives 0.81.
+* The median's CI is not centered on the median (−1.84 and +1.25 from it).
+* The SPIR analysis n of 45 exceeds the period-2 SPIR n of 44 in Table 7.
+
+Other records of the trial:
+
+* **EU CTR:** the results entry for 2015-002972-26 (v1, published 20 Mar 2024) has no structured results. Its
+  only content is a summary attachment, the published article itself (publisher PDF, downloaded from LWW on
+  12/18/2023). Its Tables 6 and 7 match the PMC text, so it adds no estimand.
+* **ClinicalTrials.gov:** NCT02806440 registers the pain outcome on a 0-100 NRS and FIQR as a secondary
+  outcome. The paper uses 0-10 ratings and reports FIQR as co-primary; the paper is followed.
+
+Not curated as rows:
+
+* **FIQR** (0-100), a composite of function, overall impact and symptoms rather than a pain-intensity
+  measure. n = 50: median −1.65 (IQR 18.55), 95% CI −6.72 to 2.15, P = 0.30; mean −2.19 (SD 20.40),
+  95% CI −7.98 to 3.61, P = 0.45.
+* **The random-effects model's conditional mean differences** (SPIR −0.40, P = 0.68; FIQR −2.50, P = 0.34).
+  No CI is reported.
+* **Table 7's period-level SPIR means.** Its "SD" columns (0.8-1.4) are far too small to be between-patient
+  SDs when the within-patient SD is 6.48, so they are probably SEs. Only the BA1 means are used, for
+  `baseline_mean` (below).
+
+  | Treatment | BA1 | OA1 | BA2 | OA2 |
+  |---|---|---|---|---|
+  | LDN | 16.6 | 15.4 | 16.2 | 15.4 |
+  | Placebo | 17.1 | 15.3 | 17.6 | 18.1 |
+
+  Period 1 has n = 48 and period 2 n = 44.
+
+**Pooled baseline (Ruling R16a, added at review 2026-11).** Both Bested rows carry `baseline_mean` = 16.85
+(0-30). The rows of Table 7 are by the treatment given in that period, so at BA1 they are the LDN-first
+(16.6) and placebo-first (17.1) sequences. Their split is not reported, so `baseline_mean` is the simple
+mean, 16.85, which is 5.617 on the 0-10 scale. Script 06b uses it as the mean baseline of the simulated
+Bested population.
+
+Not verified (`NA`):
+
+* A patient-level baseline SD, hence `baseline_sd`: the Table 7 dispersions are SEs, as above. Script 06b
+  uses the model's assumed baseline SD of 1.5 (0-10), the one script 05 uses for Younger 2013.
+* How the 45 SPIR patients split between the sequences.
+
+**Abou-Raya 2013 (4 rows, `verified = abstract`, `role = sensitivity_only`).** EULAR 2013 abstract SAT0402
+(Ann Rheum Dis 72(Suppl 3):A719; DOI 10.1136/annrheumdis-2013-eular.2126), read on the journal page. No full
+paper was found.
+
+* **Design:** 74 consecutive patients (ACR 1990 criteria), randomized to naltrexone 4.5 mg/day (n = 37) or
+  placebo (n = 37) for 6 months.
+* **Outcome:** pain VAS, 0-100, higher meaning more pain.
+* **Mean (SD), baseline then 24 weeks:**
+  * LDN 65.6 (13.5), then 45.5 (14.1);
+  * placebo 66.0 (13.5), then 55.3 (13.9);
+  * p < 0.001.
+* **`day`:** 168, i.e. 24 weeks.
+* **Sensitivity observation (Ruling R19):** LDN minus placebo in mean change from baseline to day 168, on
+  0-10, with each arm's SE of change at a baseline-to-endpoint correlation of 0.5 on SE = SD/√n. Script 06b
+  computes it from these rows; it is not stored.
+
+Not verified:
+
+* The number analyzed at 24 weeks. The abstract gives none, so `n` is the 37 randomized per arm, and an SE
+  derived from it assumes no dropout.
+* Which rater's VAS is reported. The abstract says global pain status was rated separately by the participant
+  and by the blinded study physician.
+* The VAS recall window (`endpoint_window_days` is `NA`).
+* Any SE or CI; none is reported.
+
+Not curated as rows: the secondary FIQ outcome, which is not a pain measure. LDN went from 63.7 (13.2) to
+38.5 (16.1) and placebo from 63.0 (13.0) to 57.9 (15.6).
+
+## prospective/uq_actrn12623000172606.csv (R5, 4 rows)
+
+The design of the University of Queensland fibromyalgia crossover, for the time-stamped prediction (design
+spec D12). Registry: ANZCTR ACTRN12623000172606, LDN-AU-UQ-001, at Princess Alexandra Hospital.
+
+* **Source:** read in the registry record (last updated 17/08/2026; retrieved 2026-11-05;
+  `verified = yes`).
+* **Layout:** one row per condition of each sequence (`sequence, order, condition, days,
+  schedule_within_condition`), with the trial-level fields repeated on every row.
+
+**Design:**
+
+* **Sequences:** `ldn_first` (LDN for 56 days, then placebo for 28) and `ldn_last` (placebo for 28 days, then
+  LDN for 56). Each totals 84 days, i.e. 12 weeks.
+  * The registry randomizes 1:1, in blocks of 10 by the compounding pharmacy, to "Group 1" or "Group 2".
+  * It does not say which group takes placebo first, so the sequence labels are ours.
+* **Schedules:** LDN `0:1.5;7:3;14:4.5` within its condition: 1.5 mg daily for one week, 3 mg the next week,
+  then 4.5 mg for 6 weeks. Placebo is `0:0`. There is no washout (`washout_days = 0`).
+* **Assessments:** weeks 0, 6 and 12 (`assessment_weeks = 0;6;12`): Visit 1 at commencement, Visit 2 at 6
+  weeks, and Visit 3 at 12 weeks, the primary time point.
+* **Primary endpoint:** question 1 of the FIQR symptoms domain, average pain intensity over the last 7 days
+  on an 11-point scale (0 no pain, 10 unbearable pain). Hence `assessment_window_days = 7`.
+* **Recruitment:**
+  * target n 90;
+  * accrual 35 on the record last updated 17/08/2026. ANZCTR does not date the accrual field, so
+    `accrual_date` is the record's update date;
+  * first enrollment 1/11/2024 (actual);
+  * last enrollment 31/12/2026 and last data collection 1/03/2027 (both anticipated).
+
+  The registry writes dates day/month/year; the file stores them as ISO dates.
+* **Planned analysis** (Statistical methods field): between-group differences in measurements after 8 weeks
+  of treatment and 4 weeks of placebo, by intention to treat, with a Student t-test; power analysis gave a
+  sample size of 77.
+
+**Registry inconsistencies:**
+
+* The comparator field repeats the active titration text ("1.5mg daily for one week ... 8 weeks total").
+  The intervention field and "Other design features" both state a 4-week placebo period, as do the 12
+  numbered weekly bottles of 7 capsules; the 4-week period is used.
+* Active capsules "may be taken at any regular time during the day", while the comparator field says one
+  hour before bedtime.
+
+**Design consequence for the predictions** (an inference, not a registry statement):
+
+* With assessments only at weeks 0, 6 and 12, neither sequence is assessed at the end of its first
+  condition: week 8 for `ldn_first`, week 4 for `ldn_last`.
+* So a within-subject "on LDN minus on placebo" contrast at condition ends cannot be computed from the
+  registered visits.
+* The registry also mentions 4-weekly phone check-ins "about their pain", but these are not registered
+  outcome assessments.
+
+**Not verified:** the protocol (V1.5, 22/09/2023) is listed as an attachment but was not served: replaying
+the page's download request returned the record page without the file. Its analysis plan and visit windows
+are therefore unverified.
+
+## prospective/uab_nct07285473.csv (R5, 4 rows)
+
+The UAB ME/CFS dose-finding study (ClinicalTrials.gov NCT07285473; PI Jarred Younger; NIH
+1UG3NS141843-01A1). Its prediction covers only the ordering of effect across doses (design spec D12).
+
+* **Source:** read in the API v2 record (last update posted 2026-10-08; record version 2026-11-05;
+  `verified = yes`).
+* **Layout:** one row per dose level (1.5, 3, 4.5 and 6 mg/day), with the trial-level fields repeated.
+
+**Design:**
+
+* **Schedule** (detailed description):
+  * a 30-day baseline without medication;
+  * then 8 months of LDN taken daily without breaks, "at one of four doses: 1.5mg/day, 3.0mg/day,
+    4.5mg/day, and/or 6.0mg/day in a blinded fashion". Capsules are mailed every two months, and adherence
+    is tracked with smart pill dispensers;
+  * then a 1-month endline without medication.
+
+  Participation lasts 10 months, with weekly outcomes throughout.
+* **Primary outcome:** PROMIS Fatigue Short Form 7a, by weekly surveys over a 10-month time frame. No
+  secondary outcome is registered.
+* **Other fields:** a single group, Phase 2, n = 75 (estimated). Not yet recruiting, with all dates
+  estimated: start 2026-11-01, and primary completion and completion 2028-04-01.
+
+**Not verified (`NA`):** the order of the dose levels and the time spent at each (`dose_order`,
+`days_at_dose`). The registry does not state them. Two months per dose would match the two-monthly
+shipments, but the registry does not say so and it is not assumed.
+
+**Registry inconsistency:** the three masking statements disagree.
+
+* The masking field says None.
+* The masking description says single-blind: participants will not know when they received each dose.
+* The detailed description says participants, and the research assistants dealing with them, are blinded
+  to the dose schedule.
