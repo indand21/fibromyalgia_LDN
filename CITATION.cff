@@ -3,7 +3,7 @@ message: "If you use this code, the curated data or the results, please cite the
 type: software
 title: "Quantitative systems pharmacology analysis of low-dose naltrexone in fibromyalgia: code, curated data and results"
 version: "2.0.0"
-# T18-FILL: date-released (YYYY-MM-DD of the GitHub release v2.0.0); add it as a top-level key when the release exists.
+date-released: "2026-12-13"
 # T18-FILL: doi (the Zenodo DOI of the release, 10.5281/zenodo.NNNNNNN); add it as a top-level key when Zenodo has minted it.
 # T18-FILL: identifiers (the Zenodo DOI of the prospective-prediction bundle, output/prospective/), as a DOI entry.
 license:
